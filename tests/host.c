@@ -64,15 +64,18 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
 #endif
 #include "gfx.c"
 
-static uint8_t host_store[2048 + 4];
+static uint8_t host_store[2048 + 4], host_kinds[2][64];   /* 1.25: MIDI LEARN 48 B, the Bluetooth device 28 B */
+static uint8_t *host_kind(uint32_t n) { return n == 48u ? host_kinds[0] : n == 28u ? host_kinds[1] : 0; }
 static int settings_load(void *p, uint32_t n)
 {
+    if (host_kind(n)) { if (host_kind(n)[0] != 1) return -1; memcpy(p, host_kind(n) + 1, n); return 0; }
     if (host_store[0] != 1 || n > 2048u) return -1;
     memcpy(p, host_store + 4, n);
     return 0;
 }
 static int settings_save(const void *p, uint32_t n)
 {
+    if (host_kind(n)) { host_kind(n)[0] = 1; memcpy(host_kind(n) + 1, p, n); return 0; }
     host_store[0] = 1;
     memcpy(host_store + 4, p, n);
     printf("%6u ms  settings saved (%u B)\n", fm1_ms, n);

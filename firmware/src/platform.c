@@ -210,8 +210,18 @@ static int settings_save(const void *p, uint32_t n)   /* p in RAM, n <= 48 */
         return -1;
     if (settings_scan(n, &last, &free_at)) seq = last.seq + 1u;
     if (free_at >= 0x1000u) {                     /* full (or the old format): erase, once in 64 saves */
+        /* Mariotronics 1.25: the other kinds of record (the globals 24 B, MIDI LEARN 48 B, the Bluetooth device 28 B)
+         * are written again after the erase, so none is lost */
+        static const uint8_t kinds[3] = {24u, 48u, 28u};
+        settings_rec_t keep[3];
+        uint32_t nk = 0, k, dummy;
+        for (k = 0; k < 3u; k++) if (kinds[k] != n && settings_scan(kinds[k], &keep[nk], &dummy)) nk++;
         if ((rc = fl_erase4k(SETTINGS_AT, &took)) != 0) return rc;
         free_at = 0;
+        for (k = 0; k < nk; k++, free_at += sizeof r) {
+            if ((rc = fl_write(SETTINGS_AT + free_at + 4u, (const uint8_t *)&keep[k] + 4, sizeof r - 4u)) != 0) return rc;
+            if ((rc = fl_write(SETTINGS_AT + free_at, (const uint8_t *)&keep[k], 4u)) != 0) return rc;
+        }
     }
     memset(&r, 0xFF, sizeof r);
     r.magic = SETTINGS_LOG_MAGIC; r.seq = seq; r.n = n; r.crc = crc32(p, n);

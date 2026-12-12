@@ -83,9 +83,14 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
 /* the settings sector and the user area (the presets): the page keeps them in the browser */
 #define USER_LEN 0x4000u
 static uint8_t web_store[4 + 2048 + USER_LEN];   /* [valid][len lo][len hi][saves], the settings, the user area */
+/* Mariotronics 1.25: MIDI LEARN (48 B) and the Bluetooth device (28 B) in records of their own, in the settings
+ * area's second half: [0xA5][the bytes] */
+static uint8_t *web_kind(uint32_t n) { return n == 48u ? web_store + 4 + 1024 : n == 28u ? web_store + 4 + 1024 + 64 : 0; }
 static int settings_load(void *p, uint32_t n)
 {
     uint32_t i;
+    uint8_t *kind = web_kind(n);
+    if (kind) { if (kind[0] != 0xA5u) return -1; for (i = 0; i < n; i++) ((uint8_t *)p)[i] = kind[1 + i]; return 0; }
     if (!(web_store[0] & 1u) || n > 2048u || (web_store[1] | (uint32_t)web_store[2] << 8) != n) return -1;
     for (i = 0; i < n; i++) ((uint8_t *)p)[i] = web_store[4 + i];
     return 0;
@@ -93,6 +98,8 @@ static int settings_load(void *p, uint32_t n)
 static int settings_save(const void *p, uint32_t n)
 {
     uint32_t i;
+    uint8_t *kind = web_kind(n);
+    if (kind) { for (i = 0; i < n; i++) kind[1 + i] = ((const uint8_t *)p)[i]; kind[0] = 0xA5u; web_store[3]++; return 0; }
     if (n > 2048u) return -1;
     for (i = 0; i < n; i++) web_store[4 + i] = ((const uint8_t *)p)[i];
     web_store[0] |= 1u;

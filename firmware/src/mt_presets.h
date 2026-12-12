@@ -13,6 +13,8 @@ _Static_assert(sizeof bank + sizeof(BankHeader) <= 4096, "program bank exceeds f
 static int bank_sector = -1, program;
 static unsigned bank_generation, program_notice_time;
 static const char *program_notice;
+static char notice_line[28];                     /* 1.25: a notice's own second line (MIDI LEARN, the SMK-25) */
+static int notice_own;
 static const char *const tone_names[] = {"Singing","Hollow","Velvet","Glass","Fuzz","Reed","Copper","Wire"};
 static const char *const space_names[] = {"Tape","Swell","Dusk","Echo","Bloom","Pulse","Mist","Drift"};
 
@@ -433,7 +435,7 @@ static void recall_program(int slot) {
   if((page==TIMBRE || page==MOTION) && !knob[SOUND][2])page=SOUND;
   global_offtape();
   program=slot;
-  program_notice=bank.custom[slot]==EMPTY_SLOT?"EMPTY SLOT":bank.custom[slot]?"USER PRESET":"FACTORY PRESET";
+  notice_own=0;program_notice=bank.custom[slot]==EMPTY_SLOT?"EMPTY SLOT":bank.custom[slot]?"USER PRESET":"FACTORY PRESET";
   program_notice_time=fm1_ms;
 }
 static unsigned bank_hash(unsigned generation,int with_names) {
@@ -505,12 +507,12 @@ static void save_program(void) {
      user_write(8192+offset+sizeof names_saved+sizeof tone_bank,extra_bank,sizeof extra_bank) ||
      user_write(offset+sizeof h,&bank,sizeof bank) || user_write(offset,&h,sizeof h)) {
     tone_bank[slot]=old_tone;extra_bank[slot]=old_extra;bank.patch[slot]=old; bank.custom[slot]=custom; copy_name(names_saved[slot],old_name);
-    program_notice="SAVE FAILED";
+    notice_own=0;program_notice="SAVE FAILED";
   } else {
     bank_sector=target; bank_generation=generation;
     if(!deleting) program=slot;
     else if(slot==program) recall_program(slot);
-    program_notice=deleting?"PRESET DELETED":"PRESET SAVED";
+    notice_own=0;program_notice=deleting?"PRESET DELETED":"PRESET SAVED";
   }
   naming=0;program_notice_time=fm1_ms;
 }

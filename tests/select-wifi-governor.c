@@ -335,8 +335,87 @@ static void test_124_fripp(void){
   assert(knob_hi(LEVELS,0)==knob_hi(AMP,3));
   page=HOME;
 }
+/* 1.25: MIDI LEARN, the SMK-25 profile, the new settings records */
+static int pending(int type){for(unsigned i=reader;i!=writer;i++)if(queue[i&127].type==type)return 1;return 0;}
+static void test_125(void){
+  switch_engine(1);page=HOME;app_step();
+  /* LEARN: control first, then the knob */
+  page=LEARN;set_control(0,1);assert(learn_on && knob[LEARN][0]==1);
+  midi_input(0,0xB0,21,64);assert(learn_have && learn_tgt<0);
+  learn_pick(PLATE,0);
+  assert(!learn_on && learn_count()==1 && learn_map[0].st==0xB0 && learn_map[0].num==21 && learn_map[0].tgt==PLATE*4);
+  knob[MIDI][1]=0;                                   /* CC IN off: a learnt CC still acts */
+  midi_input(0,0xB0,21,127);assert(knob[PLATE][0]==knob_hi(PLATE,0));
+  midi_input(0,0xB0,21,0);assert(knob[PLATE][0]==knob_lo(PLATE,0));
+  midi_input(0,0xB1,21,127);assert(knob[PLATE][0]==knob_lo(PLATE,0));   /* another channel: not learnt */
+  knob[MIDI][1]=1;
+  /* knob first, then a note: a button that steps a choice and plays nothing */
+  learn_start(1);learn_pick(FILTER,0);midi_input(0,0x90,60,100);
+  assert(learn_count()==2 && learn_map[1].st==0x90 && learn_map[1].tgt==FILTER*4);
+  knob[FILTER][0]=0;
+  midi_input(0,0x90,60,90);assert(knob[FILTER][0]==1);midi_input(0,0x80,60,0);
+  for(int i=0;i<128;i++)assert(!midi_lit[i]);
+  midi_input(0,0x90,60,90);assert(knob[FILTER][0]==2);
+  knob[FILTER][0]=0;
+  /* the same message again takes the new knob; the bend; the engine */
+  learn_start(1);midi_input(0,0xB0,21,5);learn_pick(PLATE,1);assert(learn_count()==2 && learn_map[0].tgt==PLATE*4+1);
+  learn_start(1);midi_input(0,0xE0,0,64);learn_pick(SOUND,2);assert(learn_count()==3 && learn_map[2].st==0xE0);
+  midi_input(0,0xE0,0,127);assert(knob[SOUND][2]==4);
+  midi_input(0,0xE0,0,0);assert(knob[SOUND][2]==0);
+  switch_engine(1);
+  /* the pages of MIDI and Bluetooth are not targets; the time out */
+  learn_start(1);learn_pick(BT,0);assert(learn_tgt<0);
+  fm1_ms+=31000;remote_step();assert(!learn_on);
+  /* the records: kept and loaded again; a broken table is dropped */
+  LearnSlot kept[LEARN_MAX];memcpy(kept,learn_map,sizeof kept);
+  assert(sizeof learn_map==48 && sizeof btm==28);
+  assert(!settings_save(learn_map,sizeof learn_map));
+  memset(learn_map,0,sizeof learn_map);assert(!settings_load(learn_map,sizeof learn_map) && !memcmp(kept,learn_map,sizeof kept));
+  /* Clear THIS, then ALL (OCT+ on MIDI LEARN) */
+  page=LEARN;knob[LEARN][2]=0;knob[LEARN][1]=1;learn_clear();
+  assert(learn_count()==2 && learn_map[0].num==21 && learn_map[1].st==0xE0);
+  knob[LEARN][2]=1;learn_clear();assert(learn_count()==0);knob[LEARN][2]=0;
+  { char t[12];page=LEARN;assert(!strcmp(value_text(1,t),"-"));knob[LEARN][3]=0;assert(!strcmp(value_text(3,t),"AUTO")); }
+  /* the SMK-25 profile, SMK-25 = every input */
+  page=LEARN;set_control(3,1);assert(btm.profile==1 && smk_live());
+  page=PLATE;knob[PLATE][0]=40;
+  midi_input(0,0xB0,21,60);midi_input(0,0xB0,21,70);assert(knob[PLATE][0]>40);   /* knob 1 (CC 21): the page's knob 1 */
+  int before=knob[AMP][3];
+  midi_input(0,0xB0,25,60);midi_input(0,0xB0,25,30);assert(knob[AMP][3]<before);   /* knob 5: INSTRUMENT level */
+  midi_input(0,0xB0,26,60);midi_input(0,0xB0,26,127);assert(knob[PLATE][0]==knob_hi(PLATE,0));               /* knob 6 at its end: PLATE Mix's end */
+  midi_input(0,0xB0,29,60);midi_input(0,0xB0,29,0);assert(knob[PLATE][0]==knob_lo(PLATE,0));   /* KNOB-B's bank: knob 1 again */
+  for(int r=0;r<4;r++)midi_input(0,0xB0,22,1);                                      /* an encoder: steps */
+  assert(knob[PLATE][1]>0);
+  /* pads */
+  vbtn_edge=vbtn_rel=0;midi_input(0,0x99,37,100);assert(vbtn_edge & 1u<<BTN_PLAY);midi_input(0,0x89,37,0);
+  vbtn_edge=0;midi_input(0,0x99,36,100);assert(vbtn_edge & 1u<<BTN_REC);midi_input(0,0x89,36,0);assert(vbtn_rel & 1u<<BTN_REC);
+  vbtn_edge=vbtn_rel=0;
+  midi_input(0,0x99,44,100);assert(page==HOME);
+  midi_input(0,0x99,51,100);assert(page==LEVELS);
+  midi_input(0,0x99,43,100);assert(knob[SOUND][2]==2);midi_input(0,0x99,42,100);assert(knob[SOUND][2]==1);
+  switch_engine(0);midi_input(0,0x99,50,100);assert(page==LFO2);switch_engine(1);   /* FRIPP: no MATRIX */
+  int arp=knob[ARP][0];midi_input(0,0x99,41,100);assert((knob[ARP][0]!=0)!=(arp!=0));midi_input(0,0x99,41,100);assert((knob[ARP][0]!=0)==(arp!=0));
+  midi_input(0,0x99,40,100);assert(v_hold);v_hold=0;
+  reader=writer;midi_input(0,0x99,39,100);fm1_ms+=500;remote_step();assert(!pending(EV_CLEAR_REC));
+  fm1_ms+=600;remote_step();assert(pending(EV_CLEAR_REC));midi_input(0,0x89,39,0);reader=writer;
+  midi_input(0,0x99,39,100);midi_input(0,0x89,39,0);fm1_ms+=2000;remote_step();assert(!pending(EV_CLEAR_REC));
+  for(int i=0;i<128;i++)assert(!midi_lit[i]);                                      /* no pad played a note */
+  /* the transport: MMC */
+  transport=STOP;vbtn_edge=0;
+  { static const unsigned char mmc[]={0xF0,0x7F,0x7F,0x06,0x02,0xF7};for(unsigned i=0;i<sizeof mmc;i++)smk_sysex_byte(mmc[i]); }
+  assert(vbtn_edge & 1u<<BTN_PLAY);vbtn_edge=0;
+  { int p0=program;static const unsigned char ff[]={0xF0,0x7F,0x7F,0x06,0x04,0xF7};for(unsigned i=0;i<sizeof ff;i++)smk_sysex_byte(ff[i]);assert(program==p0+1); }
+  /* keys and strips still play */
+  midi_input(0,0x90,60,100);assert(midi_lit[scale_note(60)]);midi_input(0,0x80,60,0);
+  /* profile AUTO without a Bluetooth SMK, or OFF: the pads are notes again */
+  page=LEARN;set_control(3,0);assert(!smk_live());
+  vbtn_edge=0;midi_input(0,0x99,37,100);assert(!vbtn_edge);midi_input(0,0x89,37,0);
+  set_control(3,2);assert(btm.profile==2);set_control(3,0);
+  assert(!settings_save(&btm,sizeof btm));
+  page=HOME;switch_engine(0);reader=writer;
+}
 int main(void){
-  web_init();test_navigation();test_safety();test_wifi();test_ext_signal();test_matrix();test_touch();test_b5();test_123();test_123b2();test_124_fripp();
-  puts("EXT. SIGNAL source, gain, paths and gate; encoder cycles, Wi-Fi gates, quantized pitches, ownership, presets and 90/95% load thresholds passed.");
+  web_init();test_navigation();test_safety();test_wifi();test_ext_signal();test_matrix();test_touch();test_b5();test_123();test_123b2();test_124_fripp();test_125();
+  puts("MIDI LEARN, SMK-25 profile; EXT. SIGNAL source, gain, paths and gate; encoder cycles, Wi-Fi gates, quantized pitches, ownership, presets and 90/95% load thresholds passed.");
   return 0;
 }

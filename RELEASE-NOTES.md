@@ -1,5 +1,14 @@
 # Mariotronics release notes
 
+## 1.25 beta 1 (FM-1_895), test build
+
+The sound is unchanged: every engine and preset plays sample for sample as in 1.24.
+
+* **MIDI LEARN** (GLO, after MIDI): K1 on, then move a control on the MIDI keyboard (CC, key or pitch bend) and turn the FM-1 knob it should drive, on any page (ALGORITHM for the engine), in either order. 16 links, global, kept at power-off. A learnt key is a button (a choice steps on, a level jumps between its ends) and plays no note. K2 shows the links, K3 This one / All and OCT+ clears. A learnt control comes before the fixed CCs, CC IN and the receive channel.
+* **M-VAVE SMK-25 profile** (the 8-pad SMK-25, "V2" on its label), MIDI LEARN K4: Auto (a Bluetooth controller with "SMK" in its name), SMK-25 (every input), Off. Knobs 1–4 the page's knobs, 5–8 INSTRUMENT level, PLATE Mix, TAPE Feedback, TAPE Send; pad bank A REC, PLAY/STOP, REVERSE, ERASE (held), HOLD, ARP, engine back and forward; pad bank B the pages TAPE, INSTRUMENT, PHRASING, PLATE, ENV, LFO, MATRIX, LEVELS; strips bend and vibrato, pedal hold; transport on the tape and the presets.
+* **BLE MIDI page, clearer** (as in GRANA): Radio OFF / ON / AUTO (on at power-on); Device lists the remembered controller, those found, SCAN and FORGET, with a line saying what OCT+ does; the controller is remembered and reconnected by itself (and looked for by name after three failures); the screen shows the state, the name, why an attempt failed and the messages received. A small Bluetooth mark by the battery on every page, blue when connected.
+* The reel pictures use 256 colours (44 KB of flash freed for the new code; at most one RGB565 step off).
+
 ## 1.24 (FM-1_894)
 
 After the test build 1.24 beta 1. FRIPP's Sing and Hollow sound as before.

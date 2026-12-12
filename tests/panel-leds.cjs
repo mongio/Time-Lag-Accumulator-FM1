@@ -12,7 +12,7 @@ async function check() {
   const leds = new Uint8Array(w.memory.buffer,w.leds(),64);
   step();
   assert.equal(leds[8],3);
-  for (const [button,page] of [[4,8],[3,2],[5,10],[6,1],[2,9],[11,22],[11,16],[11,37],[11,14],[11,21],[7,34],[7,11],[7,12],[7,15]]) {
+  for (const [button,page] of [[4,8],[3,2],[5,10],[6,1],[2,9],[11,22],[11,16],[11,37],[11,14],[11,21],[7,34],[7,11],[7,39],[7,12],[7,15]]) {
     press(button); assert.equal(w.page(),page); assert.equal(leds[button],3);
     assert.equal(leds[8],0);
   }
