@@ -96,6 +96,14 @@ static void learn_pick(int p, int k)            /* LEARN: the FM-1's half (the k
   if (!learn_have) { target_text(t, learn_tgt); remote_notice("KNOB PICKED", t); }
   learn_try();
 }
+static void learn_pick_button(int t)            /* 1.25 b3 LEARN: REC, PLAY or SEQ (reverse) pressed on the FM-1 */
+{
+  char tx[32];
+  learn_tgt = t; learn_t0 = fm1_ms;
+  if (!learn_have) { target_text(tx, t); remote_notice("BUTTON PICKED", tx); }
+  learn_try();
+}
+static unsigned learn_btn_ms[LEARN_MAX] POOLMEM;   /* when a learnt button last went down (a CC that toggles 127/0 counts each change) */
 static void learn_clear(void)                   /* OCT+ on MIDI LEARN: Clear THIS or ALL */
 {
   int n = learn_count(), i = bound(knob[LEARN][1], 0, n ? n - 1 : 0);
@@ -116,6 +124,18 @@ static int learnt(unsigned st, unsigned a, unsigned b)   /* 1: a message LEARN k
     const LearnSlot *l = &learn_map[i];
     unsigned lh = l->st & 0xF0u;
     if ((l->st & 15u) != ch) continue;
+    if (l->tgt >= LT_REC) {                           /* 1.25 b3: a learnt transport button */
+      int down, up, mine = (lh == 0x90u && (hi == 0x90u || hi == 0x80u) && l->num == a) || (lh == 0xB0u && hi == 0xB0u && l->num == a);
+      if (!mine) continue;
+      if (lh == 0x90u) { down = hi == 0x90u && b; up = !down; }
+      else { down = b >= 64u; up = !down; if (up && fm1_ms - learn_btn_ms[i] > 300u) down = 1; }   /* a toggle (127, later 0): each change is a press */
+      unsigned bit = l->tgt == LT_REC ? 1u << BTN_REC : 1u << BTN_PLAY;
+      if (down) { learn_btn_ms[i] = fm1_ms;
+        if (l->tgt == LT_REVERSE) { post(EV_REVERSE, 0, 0); remote_notice("TAPE", "REVERSE"); }
+        else { vbtn_edge |= bit; if (up) vbtn_rel |= bit; } }
+      else if (up && l->tgt == LT_REC) vbtn_rel |= bit;
+      return 1;
+    }
     int p = l->tgt >> 2, k = l->tgt & 3;
     if (lh == 0x90u && (hi == 0x90u || hi == 0x80u) && l->num == a) {
       if (hi == 0x90u && b && remote_page_ok(p)) {    /* a button: a choice steps on, a level jumps between its ends */

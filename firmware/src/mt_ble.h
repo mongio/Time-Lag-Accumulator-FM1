@@ -4,7 +4,7 @@
 typedef struct { unsigned char ok, rand, autoon, profile, addr[6]; char name[16]; unsigned char midi_vel, vel_curve; } BtMem;   /* 1.25 b2: KEYS MIDI Vel (0 DYN) and Curve (0 LINEAR, 1 HARD, 2 SOFT) */
 static BtMem btm;
 static int btm_changed;
-static unsigned bt_in_count;                    /* MIDI messages from the controller (the BLE MIDI page) */
+static unsigned bt_in_count, bt_last;           /* MIDI messages from the controller and the last one (the BLE MIDI page) */
 static int name_has_smk(const char *n){for(;n[0] && n[1] && n[2];n++)if((n[0]|32)=='s' && (n[1]|32)=='m' && (n[2]|32)=='k')return 1;return 0;}
 #if !defined(GRANA_WEB) && !defined(DINGHY_HOST)
 #define BLE_DEVICE_NAME "Mariotronics"

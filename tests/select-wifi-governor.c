@@ -454,8 +454,37 @@ static void test_125b2(void){
   for(int e=0;e<5;e++)assert(page_available(HEAD2,e));
   switch_engine(0);recall_program(0);reader=writer;
 }
+/* 1.25 b3: LEARN on the transport buttons, NOTE FX LOOP, the old NOTE FX Tone onto Hammer */
+static void test_125b3(void){
+  switch_engine(1);recall_program(16);reader=writer;
+  for(int i=0;i<LEARN_MAX;i++)learn_map[i].st=0;
+  /* CC 115 learnt on PLAY: a momentary button (127, then 0 soon after) */
+  learn_start(1);midi_input(0,0xB0,115,127);
+  vbtn_edge=vbtn_rel=0;fm1_in.buttons=0;
+  learn_pick_button(LT_PLAY);assert(!learn_on && learn_map[0].tgt==LT_PLAY && learn_map[0].num==115);
+  vbtn_edge=0;midi_input(0,0xB0,115,127);assert(vbtn_edge & 1u<<BTN_PLAY);vbtn_edge=0;
+  fm1_ms+=50;midi_input(0,0xB0,115,0);assert(!(vbtn_edge & 1u<<BTN_PLAY));
+  /* a toggle: 127 now, 0 a second later = two presses */
+  fm1_ms+=1000;midi_input(0,0xB0,115,127);assert(vbtn_edge & 1u<<BTN_PLAY);vbtn_edge=0;
+  fm1_ms+=1000;midi_input(0,0xB0,115,0);assert(vbtn_edge & 1u<<BTN_PLAY);vbtn_edge=vbtn_rel=0;
+  /* a note on REC: down = edge, up = release (held 1.2 s on the FM-1 erases) */
+  learn_start(1);learn_pick_button(LT_REC);midi_input(0,0x90,40,100);assert(learn_map[1].tgt==LT_REC);
+  vbtn_edge=vbtn_rel=0;midi_input(0,0x90,40,90);assert(vbtn_edge & 1u<<BTN_REC);midi_input(0,0x80,40,0);assert(vbtn_rel & 1u<<BTN_REC);
+  vbtn_edge=vbtn_rel=0;
+  /* reverse */
+  learn_start(1);midi_input(0,0xB0,116,127);learn_pick_button(LT_REVERSE);reader=writer;
+  midi_input(0,0xB0,116,127);{int seen=0;for(unsigned i=reader;i!=writer;i++)if(queue[i&127].type==EV_REVERSE)seen=1;assert(seen);}reader=writer;
+  { char t[24];target_text(t,LT_REC);assert(!strcmp(t,"TAPE REC")); }
+  for(int i=0;i<LEARN_MAX;i++)learn_map[i].st=0;
+  /* NOTE FX Tone is gone: LOOP (0/1); an old Tone moved onto Hammer */
+  assert(knob[NOTE_FX][1]==0 || knob[NOTE_FX][1]==1);
+  page=NOTE_FX;set_control(1,1);assert(knob[NOTE_FX][1]==1 && sampled_loop_on());set_control(1,0);
+  recall_program(16);assert(knob[NOTE_FX][1]==0 && knob[TIMBRE][0]==2);   /* Felt Piano: the old Tone 6 is Hammer 2 */
+  knob[NOTE_FX][1]=6;knob[TIMBRE][0]=4;modernize_program();
+  switch_engine(0);recall_program(0);reader=writer;
+}
 int main(void){
-  web_init();test_navigation();test_safety();test_wifi();test_ext_signal();test_matrix();test_touch();test_b5();test_123();test_123b2();test_124_fripp();test_125();test_125b2();
+  web_init();test_navigation();test_safety();test_wifi();test_ext_signal();test_matrix();test_touch();test_b5();test_123();test_123b2();test_124_fripp();test_125();test_125b2();test_125b3();
   puts("MIDI LEARN, SMK-25 profile; EXT. SIGNAL source, gain, paths and gate; encoder cycles, Wi-Fi gates, quantized pitches, ownership, presets and 90/95% load thresholds passed.");
   return 0;
 }

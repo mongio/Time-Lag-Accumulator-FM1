@@ -18,12 +18,12 @@ def M(slot,src,dst,amt):return [('M',slot,src,dst,amt)]
 ENS,CHO,PHA,FLA=1,2,3,4; POST=4
 R=[]
 # ENO (P17-P32)
-R+=[("Felt Piano",1,0,home(60,70)+plate(30,80,60)+[(NFX,1,6),(NFX,2,60)]+env(0,44,85,50)),
+R+=[("Felt Piano",1,0,home(60,70)+plate(30,80,60)+[(TIMB,0,2),(NFX,2,60)]+env(0,44,85,50)),
 ("Slow Piano Phase",1,0,home(80,85)+plate(35,85)+arp(3,2,80)+[(HEAD2,0,1),(HEAD2,1,70)]),
-("Reverse Piano",1,0,home(70,78)+plate(40,88)+[(NFX,0,1),(NFX,1,9)]),
+("Reverse Piano",1,0,home(70,78)+plate(40,88)+[(NFX,0,1),(TIMB,0,3)]),
 ("Suitcase Rhodes",1,4,T(4,6,0,0)+[(MOT,0,1),(MOT,1,4)]+mfx(CHO,30,40,35)+plate(22,70)+home(50,60)),
 ("Dyno Bark",1,4,T(6,8,0,0)+mfx(PHA,20,60,40)+home(50,62)+plate(18,64)),
-("Rhodes at Night",1,4,T(3,2,0,2)+mfx(CHO+POST,24,50,45)+plate(35,85)+home(70,75)+[(NFX,1,8)]),
+("Rhodes at Night",1,4,T(2,2,0,2)+mfx(CHO+POST,24,50,45)+plate(35,85)+home(70,75)),
 ("Glass Orbit",1,2,T(4,6,3,4)+plate(40,90)+home(80,85)+arp(4,4,70)),
 ("Tape Choir",1,3,[(MOT,1,3)]+mfx(ENS+POST,30,60,50)+plate(35,88)+home(76,82)),
 ("Bowed Glass",1,5,T(4,4,0,5)+plate(45,92)+lfo2(8,0,RF_PLATE,40)+home(80,86)),
@@ -75,6 +75,7 @@ assert len(R)==48,len(R)
 # 3-note chord: RMS near FRIPP's, peaks at -3 dBFS at most), together with each engine's output trim in firmware.
 VOL={17: 64, 18: 57, 19: 51, 20: 73, 21: 35, 22: 100, 23: 35, 24: 52, 25: 25, 26: 69, 27: 37, 28: 68, 29: 35, 30: 51, 31: 55, 32: 35, 62: 40, 64: 60, 33: 88, 34: 100, 35: 96, 36: 85, 37: 51, 38: 80, 39: 56, 40: 80, 63: 52, 41: 72, 42: 78, 43: 63, 44: 67, 45: 76, 46: 68, 47: 56, 48: 100, 49: 65, 50: 64, 51: 63, 52: 82, 53: 90, 54: 35, 55: 32, 56: 93, 57: 100, 58: 92, 59: 69, 60: 56}
 R=[(n,e,v,ops+([(AMP,3,VOL[17+i])] if e else [])) for i,(n,e,v,ops) in enumerate(R)]
+# 1.25 b3: NOTE FX K2 is LOOP now; the old Tone values of P17, P19, P22 moved onto TIMBRE Hammer.
 # 1.25 b2: TOUCH (page 35) Vel>Tone / Vel>Lvl, so that the MIDI keyboard's velocity is heard from the start: strongest
 # on the struck sounds (pianos, Rhodes, glass and the bells), lighter on organs, pads and drones. FRIPP not touched.
 TOUCH=35

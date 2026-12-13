@@ -1,5 +1,18 @@
 # Mariotronics release notes
 
+## 1.25 beta 3 (FM-1_897), test build
+
+FRIPP's factory programs play sample for sample as in 1.25 beta 2.
+
+* **LEARN on the transport:** with MIDI LEARN on, press a button on the MIDI keyboard, then REC, PLAY or SEQ on the FM-1: the button now drives the tape (REC held = erase, as on the FM-1; SEQ = reverse). Momentary and toggle buttons both work.
+* **BLE MIDI page:** next to IN, the last message received in hex (for example "B0 73 7F"), to see what a button sends.
+* **CHOIR, BOWED, GLASS hold while the key is held:** the note no longer ends at a fixed time; ENV decides (Reverse keeps its own end). SAMPLED follows its sample.
+* **SAMPLED sustain loop:** NOTE FX K2 is now **Loop** (OFF/ON), SAMPLED only: the end of the sample repeats with a crossfade while the key or the pedal is held. The old NOTE FX Tone moves onto TIMBRE Hammer in older programs (the factory pianos keep a close colour).
+* **TIMBRE Octave** is an octaver: a sub octave (above 6) and an octave-up edge, clearly heard.
+* **BODY page for pianos** (PIANO, BRIGHT, SAMPLED; replaces MOTION there): Warmth, Body, Size (FLAT, SMALL, MEDIUM, LARGE: a box resonance at 230, 150 or 100 Hz), Swell.
+* **Controls checked one by one:** MOTION on CHOIR, BOWED and GLASS sweeps a darker filter (about 4 dB, was under 1); Choir Air and DUSK Air (breath) are now heard.
+* Not in this build: playing a WAV from a USB SD card (postponed: the tape stays 8 s).
+
 ## 1.25 beta 2 (FM-1_896), test build
 
 FRIPP's factory programs play sample for sample as in 1.24 and 1.25 beta 1. The other engines change where asked: velocity, ENO's piano controls, RILEY's new voices.

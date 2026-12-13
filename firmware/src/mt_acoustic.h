@@ -127,7 +127,8 @@ static AUDIO_FAST int pad_tick(String *s){
         int drift=DIVK(sinus(s->motion_phase)*c,16);
         int vowel=s->increment<0x40000000u/(formant+1)?
             DIVK(sinus(s->phase*formant)*(128+drift)+sinus(s->phase*(formant+1))*(128-drift),128):0;
-        wave=main*22+twin*9+vowel*(2+b)+DIVK(air*d,2);
+        s->neck+=(air*256-s->neck)>>2;                   /* 1.25 b3: Air was 60 dB down; now breath up to a sixth of the voice */
+        wave=main*22+twin*9+vowel*(2+b)+DIVK(s->neck*d*5,8);
     }else{
         s->neck+=(air*32-s->neck)/(12-b);
         s->bloom=bound(s->bloom+1,0,65536);

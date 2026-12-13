@@ -336,13 +336,26 @@ static void instrument_diagram(void){
 static void motion_view(void){
   int kind=voice_kind(),rate=knob[MOTION][0],depth=knob[MOTION][1];
   lettering(120,8,motion_titles[kind-PIANO],gold,0);
+  if(SAMPLE_KIND(kind)){                           /* 1.25 b3 BODY: the body's response across the spectrum */
+    int size=knob[MOTION][2],warm=rate;
+    for(int x=0,last=96;x<196;x++){
+      int lowpart=depth*6*bound(60+warm*20-x,0,200)/200;              /* the warm body: more, and wider with Warmth */
+      int peak=0;if(size){int c=size==1?70:size==2?50:32,d=absolute(x-c);peak=depth*bound(18-d,0,18)/3;}
+      int y=96-lowpart-peak;
+      if(x)cv_line(21+x,last,22+x,y,gold);
+      last=y;
+    }
+    cv_line(21,97,217,97,metal);
+    lettering(120,120,"BODY RESPONSE",silver,0);
+    return;
+  }
   for(int x=0,last=81;x<196;x++){
     unsigned phase=(unsigned)x*(21000000u<<rate);
     int y=81-sinus(phase)*depth/(kind<=BRIGHT?28+x/3:28);
     if(x)cv_line(21+x,last,22+x,y,gold);
     last=y;
   }
-  lettering(120,120,kind<=BRIGHT?"BODY RESPONSE":"MODULATION",silver,0);
+  lettering(120,120,"MODULATION",silver,0);
 }
 
 static void air_display(void){

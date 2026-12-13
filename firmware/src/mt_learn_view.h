@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Mariotronics 1.25: MIDI LEARN's table and texts, and the MIDI LEARN and BLE MIDI screens. The logic (what a
  * message does) is in mt_remote.h. */
-enum { LEARN_MAX = 16 };
+enum { LEARN_MAX = 16, LT_REC = 200, LT_PLAY, LT_REVERSE };   /* 1.25 b3: transport buttons as LEARN targets */
 typedef struct { unsigned char st, num, tgt; } LearnSlot;   /* st: the status (kind and channel), 0 empty; tgt: page*4+knob */
 static LearnSlot learn_map[LEARN_MAX];                       /* 48 bytes: a settings record of its own */
 static unsigned char learn_on, learn_have, learn_st, learn_num;
@@ -23,6 +23,7 @@ static char *msg_text(char *s, unsigned st, unsigned num)    /* "CC 21 CH1", "NO
 }
 static char *target_text(char *s, int tgt)                    /* "PLATE Mix" */
 {
+  if (tgt >= LT_REC) return text_cat(s, tgt == LT_REC ? "TAPE REC" : tgt == LT_PLAY ? "TAPE PLAY" : "TAPE REVERSE");
   int p = tgt >> 2, k = tgt & 3;
   if (p == SOUND && k == 2) return text_cat(s, "ENGINE");
   s = text_cat(s, pages[p]);
@@ -85,7 +86,11 @@ static void bt_view(void)
   else if (radio_on) text_cat(a, "NO DEVICE YET");
   lettering(120, 58, a, linked ? gold : silver, 0);
   a[0] = 0;
-  if (linked) { e = text_cat(a, smk_live() ? "SMK-25  IN " : "IN "); number(t, (int)bt_in_count); text_cat(e, t); }
+  if (linked) {                                   /* 1.25 b3: the last message too, in hex */
+    static const char hx[] = "0123456789ABCDEF";
+    e = text_cat(a, smk_live() ? "SMK-25 IN " : "IN "); number(t, (int)bt_in_count); e = text_cat(e, t);
+    if (bt_last) for (int i = 0; i < 3; i++) { unsigned v = (bt_last >> (8 + 8 * i)) & 255u; *e++ = ' '; *e++ = hx[v >> 4]; *e++ = hx[v & 15]; *e = 0; }
+  }
   else if (radio_on && btm.ok && bt_fail && !scanning) text_cat(a, radio_fail_text());
   else if (radio_on && knob[BT][0] == 2) text_cat(a, "RECONNECTS AT POWER-ON");
   lettering(120, 80, a, metal, 0);

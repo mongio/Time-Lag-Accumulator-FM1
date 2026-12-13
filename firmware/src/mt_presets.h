@@ -326,7 +326,7 @@ static void switch_engine(int next) {
   if(!working_valid[next] && next) {
     knob[ART][2]=2;knob[ART][3]=0;                   /* 1.22 b5: Bend 2 semitones, Glide LEGATO */
     knob[TIMBRE][0]=knob[TIMBRE][1]=knob[TIMBRE][2]=knob[TIMBRE][3]=4;knob[MOTION][0]=1;knob[MOTION][1]=0;
-    knob[NOTE_FX][0]=0;knob[NOTE_FX][1]=10;knob[NOTE_FX][2]=48;knob[NOTE_FX][3]=0;
+    knob[NOTE_FX][0]=0;knob[NOTE_FX][1]=0;knob[NOTE_FX][2]=48;knob[NOTE_FX][3]=0;   /* 1.25 b3: K2 is LOOP (off) */
     knob[ARP][0]=0;knob[ARP][1]=10;knob[ARP][2]=48;knob[ARP][3]=0;
     knob[ENV][0]=0;knob[ENV][1]=44;knob[ENV][2]=85;knob[ENV][3]=35;
     knob[HEAD2][0]=0;knob[SOUND][0]=0;knob[ART][0]=0;
@@ -432,6 +432,8 @@ static void recall_program(int slot) {
   }
   /* 1.22: ENO's old per-voice Tremolo (NOTE FX K4) becomes TOUCH's; that control is now the Pedal (0/1) */
   if(knob[NOTE_FX][3]>1){knob[TOUCH][2]=bound(knob[NOTE_FX][3]*8/100,1,16);knob[TOUCH][3]=4;knob[NOTE_FX][3]=0;}
+  /* 1.25 b3: NOTE FX Tone (3-16) is now LOOP (0/1): an old Tone moves onto TIMBRE Hammer (same brightness, rounded) */
+  if(knob[NOTE_FX][1]>1){if(knob[SOUND][2]==1)knob[TIMBRE][0]=bound(knob[TIMBRE][0]+((knob[NOTE_FX][1]-10)*16+(knob[NOTE_FX][1]>=10?15:-15))/30,0,8);knob[NOTE_FX][1]=0;}
   modernize_program();
 #if !defined(GRANA_WEB) && !defined(DINGHY_HOST)
   irq_restore(flags);
