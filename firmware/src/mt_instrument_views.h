@@ -313,7 +313,7 @@ static void instrument_diagram(void){
     }
     return;
   }
-  lettering(120,6,kind>=BEATING?drones[kind-BEATING]:kind>=ORGAN?riley_voices[kind-ORGAN]:ambient_voices[kind-PIANO],gold,0);
+  lettering(120,6,kind>=SOPRANO?riley_voices[4+kind-SOPRANO]:kind>=BEATING?drones[kind-BEATING]:kind>=ORGAN?riley_voices[kind-ORGAN]:ambient_voices[kind-PIANO],gold,0);
   if(kind==ORGAN || kind==REED_ORGAN){
     photo_region(4,0,31,240,82);
     for(int i=0;i<2;i++){

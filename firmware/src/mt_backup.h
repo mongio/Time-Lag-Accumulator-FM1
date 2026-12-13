@@ -5,6 +5,7 @@ typedef struct {
   char names[PROGRAM_COUNT][NAME_LEN+1];
   TonePatch tones[PROGRAM_COUNT];
   ExtraPatch extras[PROGRAM_COUNT];   /* zeros in a padded older backup: defaults */
+  AuxPatch aux[PROGRAM_COUNT];        /* 1.25 b2; zeros in older backups */
 } BackupBank;
 /* An incoming backup is staged in the tape memory (the loop is erased first):
    a permanent 6 KB staging copy no longer fits beside the Lab 8 effects. */
@@ -20,9 +21,11 @@ static unsigned backup_byte(unsigned at) {
   at-=sizeof names_saved;
   if(at<sizeof tone_bank)return ((const unsigned char *)tone_bank)[at];
   at-=sizeof tone_bank;
-  return at<sizeof extra_bank?((const unsigned char *)extra_bank)[at]:0;
+  if(at<sizeof extra_bank)return ((const unsigned char *)extra_bank)[at];
+  at-=sizeof extra_bank;
+  return at<sizeof aux_bank?((const unsigned char *)aux_bank)[at]:0;
 }
-_Static_assert(sizeof(BackupBank)==sizeof bank+sizeof names_saved+sizeof tone_bank+sizeof extra_bank, "backup layout has padding");
+_Static_assert(sizeof(BackupBank)==sizeof bank+sizeof names_saved+sizeof tone_bank+sizeof extra_bank+sizeof aux_bank, "backup layout has padding");
 static int valid_backup(void) {
   for(int i=0;i<PROGRAM_COUNT;i++){
     const Patch *p=&transfer_bank.programs.patch[i];
@@ -34,7 +37,7 @@ static int valid_backup(void) {
     if(transfer_bank.programs.custom[i]!=1)continue;
     for(unsigned row=0;row<sizeof patch_pages;row++)for(int k=0;k<4;k++){
       int pg=patch_pages[row],v=p->values[row][k],hi=maximum[pg][k];
-      if((pg==SCALE && k>=2)||(pg==OFF_TAPE && k>0))continue;
+      if((pg==SCALE && k>=2)||(pg==OFF_TAPE && k>0)||(pg==SOUND && (k==1||k==3)))continue;   /* 1.25 b2: FRIPP's drive and the loop mode live there */
       if(pg==ART && p->values[1][2]==1 && k==2 && v>=128 && v<=208)continue;
       if(pg==ARP && !k && p->values[1][2]>=2)hi=4;
       if(pg==SOUND && k==2)hi=3; /* STOCKHAUSEN uses a legacy-safe RADIGUE record. */
@@ -51,18 +54,19 @@ static int restore_backup(void) {
   const unsigned char *src=(const unsigned char *)&transfer_bank;
   for(unsigned i=0;i<sizeof transfer_bank;i++)hash=(hash^src[i])*16777619u;
   int target=bank_sector==0?1:0;unsigned off=target*4096;
-  BankHeader header={EXTRA2_MAGIC,generation,hash};
+  BankHeader header={AUX_MAGIC,generation,hash};
   if(user_erase(off)||user_erase(8192+off)||
      user_write(off+sizeof header,&transfer_bank.programs,sizeof bank)||
      user_write(8192+off,transfer_bank.names,sizeof names_saved)||
      user_write(8192+off+sizeof names_saved,transfer_bank.tones,sizeof tone_bank)||
      user_write(8192+off+sizeof names_saved+sizeof tone_bank,transfer_bank.extras,sizeof extra_bank)||
+     user_write(8192+off+sizeof names_saved+sizeof tone_bank+sizeof extra_bank,transfer_bank.aux,sizeof aux_bank)||
      user_write(off,&header,sizeof header))return 0;
   bank=transfer_bank.programs;
   for(int i=0;i<PROGRAM_COUNT;i++){
     for(int j=0;j<=NAME_LEN;j++)names_saved[i][j]=transfer_bank.names[i][j];
     tone_bank[i]=transfer_bank.tones[i];
-    extra_bank[i]=transfer_bank.extras[i];
+    extra_bank[i]=transfer_bank.extras[i];aux_bank[i]=transfer_bank.aux[i];
   }
   bank_sector=target;bank_generation=generation;recall_program(program);
   for(unsigned i=0;i<sizeof transfer_bank/2;i++)tape[i]=0;
@@ -101,4 +105,4 @@ static void app_sysex(const uint8_t *p,uint32_t n) {
   }else reply[7]=1;
   reply[len++]=0xf7;sysex_send(reply,len);
 }
-_Static_assert(sizeof names_saved + sizeof tone_bank + sizeof extra_bank <= 4096, "names, tones and Lab 7 records exceed their flash sector");
+_Static_assert(sizeof names_saved + sizeof tone_bank + sizeof extra_bank + sizeof aux_bank <= 4096, "names, tones and Lab 7 records exceed their flash sector");

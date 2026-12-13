@@ -161,6 +161,17 @@ static void apply_more(const signed char *m){
 typedef struct { unsigned char tag, swing, accent, human, repeats, target_a, target_b; signed char amount_b; unsigned char arp_slow; signed char more[23]; } ExtraPatch;
 enum { EXTRA_TAG=0xA7, EXTRA_TAG_B5=0xA8 };   /* 1.22 b5: A8 = six-slot matrix in place of LFO 2 and ROUTING */
 static ExtraPatch extra_bank[PROGRAM_COUNT] POOLMEM, extra_working[5] POOLMEM;
+/* 1.25 b2: four more bytes per program, after the extras in the names sector (448 bytes were free there):
+   INSTRUMENT Tone and Key Vel, LOOP Decay, HEAD 2 on (STOCKHAUSEN keeps another value in the byte the others use).
+   Zeros (older banks) recall Tone 0, the old global key velocity, no decay. */
+typedef struct { signed char tone; unsigned char key_vel, decay, flags; } AuxPatch;
+static AuxPatch aux_bank[PROGRAM_COUNT] POOLMEM, aux_working[5] POOLMEM;
+static const AuxPatch no_aux;
+static void capture_aux(AuxPatch *a){a->tone=(signed char)knob[SOUND][1];a->key_vel=(unsigned char)knob[SOUND][3];a->decay=(unsigned char)knob[LOOP][1];a->flags=(unsigned char)(knob[HEAD2][0]?1:0);}
+static void apply_aux(const AuxPatch *a){
+  knob[SOUND][1]=bound(a->tone,-10,10);knob[SOUND][3]=a->key_vel?bound(a->key_vel,1,127):bound(globals[8],1,127);
+  knob[LOOP][1]=bound(a->decay,0,20);if(a->flags&1)knob[HEAD2][0]=1;
+}
 static const ExtraPatch no_extra;
 /* 1.20: the RADIGUE MATRIX rides in the unused high bits of the Lab 7/8 record (50 bits), so
    banks and backups keep their size. All zero bits recall an empty matrix with default LFOs. */
@@ -244,6 +255,7 @@ static void apply_extra(const ExtraPatch *src) {
 static void capture_patch(Patch *p) {
   for (unsigned i=0;i<sizeof patch_pages;i++)
     for(int k=0;k<4;k++) p->values[i][k]=knob[patch_pages[i]][k];
+  p->values[1][1]=(unsigned char)fripp_drive;p->values[1][3]=(unsigned char)knob[LOOP][0];   /* 1.25 b2: the INSTRUMENT cells are Tone and Key Vel now */
   /* The high bit distinguishes tenths-of-a-second patches from legacy SWELL patches. */
   p->values[12][1]=knob[HEAD2][0]; /* spare OFF_TAPE byte in existing patches */
   if(knob[ARP][1]<3)p->values[11][1]=3;   /* slow rates live in the Lab record */
@@ -267,6 +279,7 @@ static void apply_patch(const Patch *p) {
   for (unsigned i=0;i<sizeof patch_pages;i++)
     for(int k=0;k<4;k++) knob[patch_pages[i]][k]=p->values[i][k];
   knob[HEAD2][0]=p->values[12][1]==1;
+  fripp_drive=p->values[1][1];knob[LOOP][0]=p->values[1][3]&1;knob[SOUND][1]=0;knob[SOUND][3]=bound(globals[8],1,127);   /* 1.25 b2 (apply_aux follows) */
   static const unsigned char defaults[]={12,36,1,7};
   for(int k=0;k<4;k++)
     knob[PICK_ART][k]=(p->vibrato&64)?bound(p->values[k<2?4:12][2+k%2],0,maximum[PICK_ART][k]):defaults[k];
@@ -306,9 +319,9 @@ static void switch_engine(int next) {
   int fx_post_was=knob[MODFX][0]>4,tone_post_was=knob[FILTER][0]>3;
   for(int i=0;i<4;i++){keep_plate[i]=knob[PLATE][i];keep_home[i]=knob[HOME][i];keep_head2[i]=knob[HEAD2][i];
     keep_fx[i]=knob[MODFX][i];keep_eq[i]=knob[EQ][i];keep_filter[i]=knob[FILTER][i];}
-  capture_patch(&working[current]);capture_tone(&tone_working[current]);capture_extra(&extra_working[current]);
+  capture_patch(&working[current]);capture_tone(&tone_working[current]);capture_extra(&extra_working[current]);capture_aux(&aux_working[current]);
   working_valid[current]=1;
-  if (working_valid[next]) {apply_patch(&working[next]);apply_tone(&tone_working[next]);apply_extra(&extra_working[next]);} else {apply_tone(&neutral_tone);apply_extra(&no_extra);}
+  if (working_valid[next]) {apply_patch(&working[next]);apply_tone(&tone_working[next]);apply_extra(&extra_working[next]);apply_aux(&aux_working[next]);} else {apply_tone(&neutral_tone);apply_extra(&no_extra);apply_aux(&no_aux);}
   if(!working_valid[next] && !next) {knob[SOUND][0]=0; knob[ART][2]=40; knob[ART][3]=9;}
   if(!working_valid[next] && next) {
     knob[ART][2]=2;knob[ART][3]=0;                   /* 1.22 b5: Bend 2 semitones, Glide LEGATO */
@@ -407,10 +420,11 @@ static void recall_program(int slot) {
   working_valid[0]=working_valid[1]=working_valid[2]=working_valid[3]=working_valid[4]=0;
   apply_patch(&p);apply_tone(bank.custom[slot]==1?&tone_bank[slot]:&neutral_tone);
   apply_extra(bank.custom[slot]==1?&extra_bank[slot]:&no_extra);
+  apply_aux(bank.custom[slot]==1?&aux_bank[slot]:&no_aux);   /* 1.25 b2 */
   if (!bank.custom[slot] && slot>=16) apply_factory(&factory[slot-16]);
   else if (!bank.custom[slot]) {
     const unsigned char *t=tones[slot%8], *s=spaces[factory_space(slot)];
-    knob[SOUND][0]=t[0]; knob[SOUND][1]=t[1]; knob[FUZZ][0]=t[2]; knob[FUZZ][3]=t[3];
+    knob[SOUND][0]=t[0]; fripp_drive=t[1]; knob[FUZZ][0]=t[2]; knob[FUZZ][3]=t[3];
     knob[AMP][0]=t[4]; knob[AMP][2]=t[5]; knob[WAH][3]=t[6];
     knob[ENV][0]=s[0]; knob[HOME][1]=s[1]; knob[HOME][0]=10*s[2];
     knob[PLATE][0]=s[3]; knob[PLATE][1]=s[4]; knob[OFF_TAPE][0]=s[5];
@@ -431,7 +445,7 @@ static void recall_program(int slot) {
   if((page==LFO2 || page==ROUTE) && knob[SOUND][2])page=LFO;
   if(page==MOTION && !page_available(MOTION,knob[SOUND][2]))page=knob[SOUND][2]?TIMBRE:SOUND;
   if(page==GUITAR && knob[SOUND][2])page=SOUND;
-  if((page==NOTE_FX || page==HEAD2) && knob[SOUND][2]!=1)page=SOUND;
+  if(page==NOTE_FX && knob[SOUND][2]!=1)page=SOUND;   /* 1.25 b2: HEAD 2 on every engine */
   if((page==TIMBRE || page==MOTION) && !knob[SOUND][2])page=SOUND;
   global_offtape();
   program=slot;
@@ -450,6 +464,7 @@ static unsigned bank_hash(unsigned generation,int with_names) {
   if(with_names>=3){   /* Lab 7 wrote 8-byte records, Lab 8 writes 32 */
     unsigned n=with_names==3?PROGRAM_COUNT*8:sizeof extra_bank;
     bytes=(const unsigned char *)extra_bank;for(unsigned i=0;i<n;i++)hash=(hash^bytes[i])*16777619u;}
+  if(with_names>=5){bytes=(const unsigned char *)aux_bank;for(unsigned i=0;i<sizeof aux_bank;i++)hash=(hash^bytes[i])*16777619u;}
   return hash;
 }
 #define PRESET_MAGIC 0x3150544du
@@ -457,8 +472,9 @@ static unsigned bank_hash(unsigned generation,int with_names) {
 #define TONE_MAGIC 0x3350544du
 #define EXTRA_MAGIC 0x3450544du
 #define EXTRA2_MAGIC 0x3550544du
-static int bank_magic(unsigned magic){return magic==PRESET_MAGIC || magic==NAMED_MAGIC || magic==TONE_MAGIC || magic==EXTRA_MAGIC || magic==EXTRA2_MAGIC;}
-static int bank_level(unsigned magic){return magic==EXTRA2_MAGIC?4:magic==EXTRA_MAGIC?3:magic==TONE_MAGIC?2:magic==NAMED_MAGIC;}
+#define AUX_MAGIC 0x3650544du                    /* 1.25 b2: with the AuxPatch records */
+static int bank_magic(unsigned magic){return magic==AUX_MAGIC || magic==PRESET_MAGIC || magic==NAMED_MAGIC || magic==TONE_MAGIC || magic==EXTRA_MAGIC || magic==EXTRA2_MAGIC;}
+static int bank_level(unsigned magic){return magic==AUX_MAGIC?5:magic==EXTRA2_MAGIC?4:magic==EXTRA_MAGIC?3:magic==TONE_MAGIC?2:magic==NAMED_MAGIC;}
 static void widen_extras(void){   /* Lab 7 records (8 bytes) to Lab 8 (32 bytes), in place */
   unsigned char *b=(unsigned char *)extra_bank;
   for(int i=PROGRAM_COUNT-1;i>=0;i--){for(int k=31;k>=8;k--)b[i*32+k]=0;for(int k=7;k>=0;k--)b[i*32+k]=b[i*8+k];}
@@ -474,6 +490,7 @@ static void programs_init(void) {
        && (h[i].magic==PRESET_MAGIC || !user_read(8192+i*4096,names_saved,sizeof names_saved))
        && (bank_level(h[i].magic)<2 || !user_read(8192+i*4096+sizeof names_saved,tone_bank,sizeof tone_bank))
        && (bank_level(h[i].magic)<3 || !user_read(8192+i*4096+sizeof names_saved+sizeof tone_bank,extra_bank,bank_level(h[i].magic)==3?PROGRAM_COUNT*8:sizeof extra_bank))
+       && (bank_level(h[i].magic)<5 || !user_read(8192+i*4096+sizeof names_saved+sizeof tone_bank+sizeof extra_bank,aux_bank,sizeof aux_bank))
        && bank_hash(h[i].generation,bank_level(h[i].magic))==h[i].checksum) {
       bank_sector=i; bank_generation=h[i].generation; break;
     }
@@ -484,29 +501,31 @@ static void programs_init(void) {
   if(bank_sector<0 || bank_level(h[bank_sector].magic)<2) for(int i=0;i<PROGRAM_COUNT;i++)tone_bank[i]=neutral_tone;
   if(bank_sector<0 || bank_level(h[bank_sector].magic)<3) for(int i=0;i<PROGRAM_COUNT;i++)extra_bank[i]=no_extra;
   else if(bank_level(h[bank_sector].magic)==3)widen_extras();
+  if(bank_sector<0 || bank_level(h[bank_sector].magic)<5) for(int i=0;i<PROGRAM_COUNT;i++)aux_bank[i]=no_aux;
   recall_program(0);
   program_notice=0;
 }
 static void save_program(void) {
   int slot=destination;
-  Patch old=bank.patch[slot];TonePatch old_tone=tone_bank[slot];ExtraPatch old_extra=extra_bank[slot];
+  Patch old=bank.patch[slot];TonePatch old_tone=tone_bank[slot];ExtraPatch old_extra=extra_bank[slot];AuxPatch old_aux=aux_bank[slot];
   unsigned char custom=bank.custom[slot];
   char old_name[NAME_LEN+1]; copy_name(old_name,names_saved[slot]);
   if(deleting) {
     bank.custom[slot]=EMPTY_SLOT; names_saved[slot][0]=0;
   } else {
-    capture_patch(&bank.patch[slot]);capture_tone(&tone_bank[slot]);capture_extra(&extra_bank[slot]); bank.custom[slot]=1;
+    capture_patch(&bank.patch[slot]);capture_tone(&tone_bank[slot]);capture_extra(&extra_bank[slot]);capture_aux(&aux_bank[slot]); bank.custom[slot]=1;
     copy_name(names_saved[slot],draft[0]?draft:"Untitled");
   }
   int target=bank_sector==0?1:0;
   unsigned offset=target*4096, generation=bank_generation+1;
-  BankHeader h={EXTRA2_MAGIC,generation,bank_hash(generation,4)};
+  BankHeader h={AUX_MAGIC,generation,bank_hash(generation,5)};
   if(user_erase(offset) || user_erase(8192+offset) ||
      user_write(8192+offset,names_saved,sizeof names_saved) ||
      user_write(8192+offset+sizeof names_saved,tone_bank,sizeof tone_bank) ||
      user_write(8192+offset+sizeof names_saved+sizeof tone_bank,extra_bank,sizeof extra_bank) ||
+     user_write(8192+offset+sizeof names_saved+sizeof tone_bank+sizeof extra_bank,aux_bank,sizeof aux_bank) ||
      user_write(offset+sizeof h,&bank,sizeof bank) || user_write(offset,&h,sizeof h)) {
-    tone_bank[slot]=old_tone;extra_bank[slot]=old_extra;bank.patch[slot]=old; bank.custom[slot]=custom; copy_name(names_saved[slot],old_name);
+    tone_bank[slot]=old_tone;extra_bank[slot]=old_extra;aux_bank[slot]=old_aux;bank.patch[slot]=old; bank.custom[slot]=custom; copy_name(names_saved[slot],old_name);
     notice_own=0;program_notice="SAVE FAILED";
   } else {
     bank_sector=target; bank_generation=generation;

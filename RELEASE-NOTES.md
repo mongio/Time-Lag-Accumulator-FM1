@@ -1,5 +1,20 @@
 # Mariotronics release notes
 
+## 1.25 beta 2 (FM-1_896), test build
+
+FRIPP's factory programs play sample for sample as in 1.24 and 1.25 beta 1. The other engines change where asked: velocity, ENO's piano controls, RILEY's new voices.
+
+* **INSTRUMENT, the same four knobs on every engine:** Voice, **Tone** (below 0 darker, down to about 700 Hz; above 0 brighter, up to +9.5 dB; after the instrument's own effects), **Transp.** (the same value as SCALES Transpose) and **Key Vel** (the fixed velocity of the FM-1's keys, 1–127, saved with each program; older programs take the old KEYS velocity). The engine is changed with ALGORITHM only. FRIPP keeps each program's own pickup drive (it was almost inaudible as a knob).
+* **LOOP** (SEQ, after TAPE SPEED): Mode (FIXED: the loop is as long as TAPE Delay or the MIDI clock's beats; FREE: the second REC sets it), Decay (the loop fades while it plays, 0.5 dB a pass per step), Length and Feedback (TAPE Delay and FDBK, shown here too).
+* **KEYS** (GLO): MIDI Vel (DYN: the MIDI keyboard's own dynamics; or a fixed velocity) and Curve (SOFT, LINEAR, HARD) for the MIDI keyboard. Hold time is gone: hold HOME for one second for HOLD.
+* **Velocity is heard:** TOUCH Vel>Lvl reaches about 24 dB between the softest and the loudest note (it was about 7), Vel>Tone closes a low-pass on soft notes much more; 10 is still "as before". The factory programs of ENO, RILEY, RADIGUE and STOCKHAUSEN now start with velocity on, strongest on pianos, Rhodes, glass and bells (about 20–24 dB between velocity 40 and 127), lighter on pads, organs and drones. In FRIPP, TOUCH away from 10 acts after the pickup and the amp.
+* **ENO's piano controls work:** NOTE FX Tone goes from a dark felt to bright, Hammer reaches further, Damper makes the release shorter or longer, Reson. above 4 opens the soundboard (up to about +7 dB of body).
+* **HEAD 2** (the second playback head, with Reverse) on every engine, last in EDIT.
+* **RILEY, four new voices** (INSTRUMENT K1, after the four organs): SOPRANO (the soprano saxophone of Poppy Nogood: Bright, Air, Growl, Vibrato), ROCKSICHORD (the electric harpsichord of A Rainbow in Curved Air: Bright, Decay, Buzz, Chorus), PULSE (the repeated C of In C on a mallet: Hard, Decay, Octave, Wood), TANPURA (a buzzing drone after Pran Nath: Jivari, Decay, Fifth, Shimmer).
+* **EXT. SIGNAL Path TAPE ONLY:** the input goes to the tape and is not heard live, so a microphone does not feed back (you hear it a pass later, from the tape).
+* **Editor:** the firmware button and the downloaded file names follow the build's version.
+* Not in this build: playing a WAV from a USB SD card (next beta).
+
 ## 1.25 beta 1 (FM-1_895), test build
 
 The sound is unchanged: every engine and preset plays sample for sample as in 1.24.

@@ -65,7 +65,7 @@ async function boot(saved){
   e.go(5,33);e.w.set_param(0,12);e.w.set_param(1,9);e.w.set_param(2,5);e.w.set_param(3,1);   /* 1.22 b5: MATRIX LFO (LFO 2 lives in FRIPP only) */
   e.go(3,P.SCALE);e.w.set_param(2,-3);e.w.set_param(3,12);
   e.go(10,P.ARP);e.w.set_param(1,-4);
-  e.go(7,P.KEYS);e.w.set_param(1,1);e.w.set_param(2,90);e.w.set_param(3,15);
+  e.go(7,P.KEYS);e.w.set_param(1,1);e.w.set_param(2,90);e.w.set_param(3,2);   // 1.25 b2: MIDI Vel, Curve
   e.go(7,P.SPEED);e.w.set_param(2,20);e.w.set_param(3,-12);
   e.go(7,P.BT);e.w.set_param(3,1);
   for(let i=0;i<200;i++)e.tick();
@@ -77,7 +77,7 @@ async function boot(saved){
   assert.deepEqual(read(5,33),[12,9,5,1]);
   assert.deepEqual(read(3,P.SCALE).slice(2),[-3,12]);
   assert.equal(read(10,P.ARP)[1],-4);
-  assert.deepEqual(read(7,P.KEYS).slice(1),[1,90,15]);
+  assert.deepEqual(read(7,P.KEYS).slice(1),[1,90,2]);
   assert.deepEqual(read(7,P.SPEED).slice(2),[20,-12]);
   assert.equal(read(7,P.BT)[3],1);
   console.log('Four knobs per page; RILEY, RADIGUE, ENO, STOCKHAUSEN options, motion shape, transpose, tune, ensemble (stereo), off-tape pan, LFO 2, slow arpeggio; program and global storage.');

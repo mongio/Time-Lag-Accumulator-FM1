@@ -22,7 +22,7 @@ async function boot(file, bank) {
     a.engine(alg);
     a.press(6); a.values([2]);
     a.press(6); a.values([7,1]);
-    a.press(6); a.values([2,6]);
+    a.press(6); a.values(alg === 1 ? [2,6] : [1,60]);   // 1.25 b2: RILEY and RADIGUE reach HEAD 2 here
     if (alg === 1) { a.press(6); a.values([1,13,73,1]); }
     a.press(10); a.values([4,7,67,28]);
     a.press(9); a.press(9);
@@ -31,7 +31,7 @@ async function boot(file, bank) {
     b.press(10); assert.deepEqual(b.params(), [4,7,67,28]);
     b.press(6); assert.equal(b.w.param(0), 2);
     b.press(6); assert.deepEqual(b.params().slice(0,2), [7,1]);
-    b.press(6); assert.deepEqual(b.params().slice(0,2), [2,6]);
+    b.press(6); assert.deepEqual(b.params().slice(0,2), alg === 1 ? [2,6] : [1,60]);
     if (alg === 1) { b.press(6); assert.deepEqual(b.params(), [1,13,73,1]); }
   }
   for(const voice of [0,6,7,8]){

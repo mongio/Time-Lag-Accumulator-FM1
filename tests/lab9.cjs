@@ -14,7 +14,7 @@ async function boot(saved){
 }
 (async()=>{
   let a=await boot();a.tick(200);
-  a.go(6,1);a.w.set_param(2,1);a.tick(3);
+  a.w.enc(1,1);a.tick(3);a.go(6,1);a.tick(3);   // 1.25 b2: INSTRUMENT K3 is Transp.; the engine is on ALGORITHM
   const order=[];for(let i=0;i<12;i++){order.push(a.w.param(0));a.w.enc(2,1);a.tick();}
   assert.deepEqual(order,[0,4,2,3,5,6,7,8,9,10,11,11],'ENO K1 walks Piano, Rhodes ... the dark pads');
   for(const v of [9,10,11]){a.w.set_param(0,v);a.w.midi(144,48,100);let peak=0;
@@ -22,7 +22,7 @@ async function boot(saved){
     a.w.midi(128,48,0);a.tick(200);assert(peak>800 && peak<32000,'dark pad '+v+' plays ('+peak+')');}
   a.go(2,30);a.w.set_param(0,6);assert.equal(a.w.param(0),6);a.w.set_param(0,9);assert.equal(a.w.param(0),8,'eight modulation types');
   // RADIGUE: the matrix changes the drone and is kept by SAVE across a reboot
-  let r=await boot();r.tick(200);r.select(5);r.tick(3);r.go(6,1);r.w.set_param(2,3);r.tick(3);
+  let r=await boot();r.tick(200);r.select(5);r.tick(3);r.w.enc(1,3);r.tick(3);r.go(6,1);   // 1.25 b2: RADIGUE from ALGORITHM
   const play=()=>{r.w.midi(144,50,100);r.tick(40);const h=r.tick(150);r.w.midi(128,50,0);r.tick(300);return h;};
   const dry=play();
   r.go(5,32);r.w.set_param(0,1);r.w.set_param(1,0);r.w.set_param(2,1);r.w.set_param(3,7);
@@ -36,13 +36,13 @@ async function boot(saved){
   b.press(5);assert.equal(b.w.param(0),7,'LFO A rate recalled');
   // Factory: P41 is RADIGUE with a matrix, P53 STOCKHAUSEN, P17 ENO, P01 FRIPP
   let f=await boot();f.tick(50);
-  for(const [slot,eng] of [[0,0],[16,1],[32,2],[40,3],[52,4],[60,0]]){f.select(slot);f.tick(3);f.go(6,1);assert.equal(f.w.param(2),eng,'P'+(slot+1)+' engine');}
+  for(const [slot,eng] of [[0,0],[16,1],[32,2],[40,3],[52,4],[60,0]]){f.select(slot);f.tick(3);assert.equal(f.w.state()>>12&7,eng,'P'+(slot+1)+' engine');   /* 1.25 b2: INSTRUMENT K3 is Transp. */}
   f.select(40);f.tick(3);f.go(5,32);f.w.set_param(0,0);assert.equal(f.w.param(2),1,'P41 routes LFO A to Beat');
   // Beta 7: engine change keeps the plate and tape; OFF-TAPE is global (kept across presets); filter POST types
   let g=await boot();g.tick(50);
   g.go(2,7);g.w.set_param(0,77);g.w.set_param(1,66);
   g.go(8,0);g.w.set_param(1,44);
-  g.go(6,1);g.w.set_param(2,3);g.tick(3);g.w.set_param(2,1);g.tick(3);
+  g.w.enc(1,3);g.tick(3);g.w.enc(1,-2);g.tick(3);
   g.go(2,7);assert.equal(g.w.param(0),77,'plate mix kept across engines');assert.equal(g.w.param(1),66);
   g.go(8,0);assert.equal(g.w.param(1),44,'tape feedback kept across engines');
   g.go(7,14);g.w.set_param(0,63);g.select(20);g.tick(5);g.go(7,14);assert.equal(g.w.param(0),63,'OFF-TAPE is a global setting');

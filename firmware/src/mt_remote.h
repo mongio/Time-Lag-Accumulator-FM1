@@ -36,8 +36,10 @@ static int smk_on(unsigned src)
 static int smk_live(void) { return smk_on(1); }
 
 /* a knob set from outside: its range, a value, the notice */
+static int remote_lo(int p, int k) { return p == SOUND && k == 2 ? 0 : knob_lo(p, k); }   /* SOUND K3 is the engine here (the knob shows Transp.) */
 static int remote_hi(int p, int k)
 {
+  if (p == SOUND && k == 2) return 4;
   if (p == SOUND && !k && knob[SOUND][2] == 1) return ENO_VOICES - 1;   /* ENO: the voice menu's positions */
   if (p == SPEED && !k && !knob[SPEED][1]) return 3;
   return knob_hi(p, k);
@@ -46,7 +48,7 @@ static int remote_get(int p, int k) { return p == SOUND && !k && knob[SOUND][2] 
 static void remote_set(int p, int k, int v)     /* v in knob_lo..remote_hi */
 {
   char val[12], line[24], *e;
-  v = bound(v, knob_lo(p, k), remote_hi(p, k));
+  v = bound(v, remote_lo(p, k), remote_hi(p, k));
   if (p == SOUND && k == 2) { if (v != knob[SOUND][2]) switch_engine(v); remote_notice("ENGINE", engines[knob[SOUND][2]]); return; }
   if (p == SOUND && !k && knob[SOUND][2] == 1) v = eno_menu[v];
   int was = page;
@@ -117,14 +119,14 @@ static int learnt(unsigned st, unsigned a, unsigned b)   /* 1: a message LEARN k
     int p = l->tgt >> 2, k = l->tgt & 3;
     if (lh == 0x90u && (hi == 0x90u || hi == 0x80u) && l->num == a) {
       if (hi == 0x90u && b && remote_page_ok(p)) {    /* a button: a choice steps on, a level jumps between its ends */
-        int lo = knob_lo(p, k), top = remote_hi(p, k), v = remote_get(p, k);
+        int lo = remote_lo(p, k), top = remote_hi(p, k), v = remote_get(p, k);
         remote_set(p, k, top - lo <= 8 ? (v >= top ? lo : v + 1) : (v > lo + (top - lo) / 2 ? lo : top));
       }
       return 1;
     }
     if ((lh == 0xB0u && hi == 0xB0u && l->num == a) || (lh == 0xE0u && hi == 0xE0u)) {
       if (remote_page_ok(p)) {
-        int lo = knob_lo(p, k), top = remote_hi(p, k);
+        int lo = remote_lo(p, k), top = remote_hi(p, k);
         remote_set(p, k, lo + ((int)b * (top - lo) + 63) / 127);
       }
       return 1;
@@ -171,11 +173,12 @@ static void smk_knob(unsigned i, int d, unsigned v, int rel)
   unsigned j = i & 7u;
   int p = j < 4u ? page : smk_knob_target[j - 4u][0], k = j < 4u ? (int)j : smk_knob_target[j - 4u][1];
   if (j < 4u && (naming || !remote_page_ok(p))) { remote_notice("SMK-25", "KNOBS 1-4: OPEN A SOUND PAGE"); return; }
+  if (j < 4u) { int tp, tk; mirror(p, k, &tp, &tk); p = tp; k = tk; }   /* 1.25 b2: INSTRUMENT Transp., LOOP, LEVELS */
   if (!rel) {                                   /* absolute 0..127: the turn since the last value, the ends the ends */
     if (!(smk_kseen >> i & 1u)) { smk_kseen |= (uint16_t)(1u << i); smk_kv[i] = (uint8_t)v; return; }
     d = (int)v - (int)smk_kv[i];
     smk_kv[i] = (uint8_t)v;
-    int lo = knob_lo(p, k), top = remote_hi(p, k);
+    int lo = remote_lo(p, k), top = remote_hi(p, k);
     if (v == 0u || v == 127u) { remote_set(p, k, v ? top : lo); return; }
     if (!d) return;
     int st = d * (top - lo) / 127;

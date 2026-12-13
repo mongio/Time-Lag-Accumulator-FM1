@@ -29,7 +29,7 @@ static void test_navigation(void){
         case FEEL:expected=e>=1 && e<=3;break;
         case LFO2:case ROUTE:expected=e==0;break;      /* 1.22 b5: in the MATRIX outside FRIPP */
         case GUITAR:expected=e==0;break;               /* 1.23: FRIPP's GUITAR */
-        case NOTE_FX:case HEAD2:expected=e==1;break;
+        case NOTE_FX:expected=e==1;break;               /* 1.25 b2: HEAD 2 on every engine */
         case MATRIX:case MLFO:expected=e!=0;break;      /* 1.21: every engine but FRIPP */
         case PICK_ART:expected=e==0;break;
         case ARP:expected=e!=4;break;
@@ -414,8 +414,48 @@ static void test_125(void){
   assert(!settings_save(&btm,sizeof btm));
   page=HOME;switch_engine(0);reader=writer;
 }
+/* 1.25 b2: INSTRUMENT Tone / Transp. / Key Vel, LOOP, KEYS MIDI Vel and Curve, HEAD 2 on every engine, presets */
+static void test_125b2(void){
+  switch_engine(0);recall_program(0);
+  int drive=fripp_drive;assert(drive>0);
+  page=SOUND;set_control(1,-4);set_control(2,5);set_control(3,77);
+  assert(knob[SOUND][1]==-4 && knob[SCALE][2]==5 && knob[SOUND][2]==0 && knob[SOUND][3]==77 && fripp_drive==drive);
+  assert(mirror_value(SOUND,2)==5 && knob_lo(SOUND,2)==-12 && knob_hi(SOUND,2)==12);
+  { char t[12];page=SOUND;assert(!strcmp(value_text(1,t),"-4")); }
+  page=LOOP;set_control(0,1);set_control(1,6);set_control(2,55);set_control(3,70);
+  assert(knob[LOOP][0]==1 && knob[LOOP][1]==6 && knob[HOME][0]==55 && knob[HOME][1]==70);
+  levels_sync();assert(knob[LOOP][2]==55 && knob[LOOP][3]==70);
+  { char t[12];page=LOOP;assert(!strcmp(value_text(0,t),"FREE")); }
+  page=HEAD2;set_control(0,1);
+  /* save to P64 and back */
+  destination=63;draft[0]='T';draft[1]=0;save_program();
+  recall_program(0);assert(knob[SOUND][1]!=-4 || knob[SOUND][3]!=77);
+  recall_program(63);
+  assert(knob[SOUND][1]==-4 && knob[SOUND][3]==77 && knob[LOOP][0]==1 && knob[LOOP][1]==6 && knob[HEAD2][0]==1 && fripp_drive==drive && knob[SCALE][2]==5);
+  /* an older program (no aux record): Tone 0, Key Vel = the old global velocity */
+  aux_bank[63]=no_aux;recall_program(63);assert(knob[SOUND][1]==0 && knob[SOUND][3]==globals[8] && knob[LOOP][1]==0);
+  /* the keys play Key Vel */
+  recall_program(63);page=SOUND;set_control(3,33);reader=writer;
+  fm1_in.notes=1;app_step();fm1_in.notes=0;app_step();
+  { int seen=0;for(unsigned i=reader;i!=writer;i++)if(queue[i&127].type==EV_NOTE){assert(queue[i&127].b==33);seen=1;}assert(seen); }
+  reader=writer;
+  /* MIDI Vel and Curve */
+  page=LIGHTS;set_control(2,0);set_control(3,1);
+  midi_input(0,0x90,60,64);{int v=-1;for(unsigned i=reader;i!=writer;i++)if(queue[i&127].type==EV_NOTE)v=queue[i&127].b;assert(v==64);}midi_input(0,0x80,60,0);reader=writer;
+  set_control(3,0);midi_input(0,0x90,60,64);{int v=-1;for(unsigned i=reader;i!=writer;i++)if(queue[i&127].type==EV_NOTE)v=queue[i&127].b;assert(v>64);}midi_input(0,0x80,60,0);reader=writer;
+  set_control(3,2);midi_input(0,0x90,60,64);{int v=-1;for(unsigned i=reader;i!=writer;i++)if(queue[i&127].type==EV_NOTE)v=queue[i&127].b;assert(v<64 && v>0);}midi_input(0,0x80,60,0);reader=writer;
+  set_control(2,90);midi_input(0,0x90,60,20);{int v=-1;for(unsigned i=reader;i!=writer;i++)if(queue[i&127].type==EV_NOTE)v=queue[i&127].b;assert(v==90);}midi_input(0,0x80,60,0);reader=writer;
+  assert(btm.midi_vel==90 && btm.vel_curve==1);   /* stored: 0 LINEAR, 1 HARD, 2 SOFT */
+  { char t[12];page=LIGHTS;assert(!strcmp(value_text(2,t),"90"));set_control(2,0);assert(!strcmp(value_text(2,t),"DYN"));assert(!strcmp(value_text(3,t),"HARD")); }
+  set_control(3,1);
+  /* HEAD 2 on every engine: EDIT reaches it */
+  for(int e=0;e<5;e++){switch_engine(e);page=HOME;int seen=0;for(int i=0;i<8;i++){app_step();fm1_in.buttons=0;}
+    (void)seen;}
+  for(int e=0;e<5;e++)assert(page_available(HEAD2,e));
+  switch_engine(0);recall_program(0);reader=writer;
+}
 int main(void){
-  web_init();test_navigation();test_safety();test_wifi();test_ext_signal();test_matrix();test_touch();test_b5();test_123();test_123b2();test_124_fripp();test_125();
+  web_init();test_navigation();test_safety();test_wifi();test_ext_signal();test_matrix();test_touch();test_b5();test_123();test_123b2();test_124_fripp();test_125();test_125b2();
   puts("MIDI LEARN, SMK-25 profile; EXT. SIGNAL source, gain, paths and gate; encoder cycles, Wi-Fi gates, quantized pitches, ownership, presets and 90/95% load thresholds passed.");
   return 0;
 }

@@ -23,7 +23,7 @@
 #include "mt_art.h"
 #include "platform.c"
 #include "mt_ble.h"
-#define MT_BUILD "1.25 b1"   /* shown at start-up and on the MIDI page */
+#define MT_BUILD "1.25 b2"   /* shown at start-up and on the MIDI page */
 #include "mt_intro.h"
 #include "mt_piano.h"
 #include "mt_eno_bank.h"
@@ -39,30 +39,41 @@
 #define STRING_LEN 2048
 static int16_t tape[CAPACITY] POOLMEM;
 enum { STOP, RECORD, DUB, HOLD };
-enum { SINGING = 4, HOLLOW = 5, PIANO = 6, BRIGHT, GLASS_BELL, TAPE_CHOIR, SAMPLED, BOWED, ORGAN, REED, REED_ORGAN, HARMONIUM, BEATING, SUB_DRONE, VEIL, FIFTH, EVENING, DUSK, TIDAL, ABYSS, NOCTURNE, UMBRA, AIR };
+enum { SINGING = 4, HOLLOW = 5, PIANO = 6, BRIGHT, GLASS_BELL, TAPE_CHOIR, SAMPLED, BOWED, ORGAN, REED, REED_ORGAN, HARMONIUM, BEATING, SUB_DRONE, VEIL, FIFTH, EVENING, DUSK, TIDAL, ABYSS, NOCTURNE, UMBRA, AIR,
+       SOPRANO, ROCKSICHORD, PULSE, TANPURA };   /* 1.25 b2: RILEY voices 5-8, after AIR so the older ranges stay as they are */
 /* 1.22: SAMPLED (ENO) plays the sample bank loaded from the editor, PIANO the firmware's recordings */
 #define ENO_KIND(k) (((k)>=PIANO && (k)<=BOWED) || ((k)>=EVENING && (k)<=UMBRA))
 #define MOTION_KIND(k) ((k)>=PIANO && (k)<=BOWED)   /* 1.22 b5: MOTION is body or shimmer, never a tremolo */
 #define SAMPLE_KIND(k) ((k)<=BRIGHT || (k)==SAMPLED)
-enum { HOME, SOUND, ART, FUZZ, SCALE, WAH, AMP, PLATE, ENV, COMP, LFO, MIDI, BT, ARP, OFF_TAPE, LIGHTS, CHARACTER, EQ, FILTER, HEAD2, PICK_ART, ERASE, SPEED, TIMBRE, NOTE_FX, MOTION, UNCERT, ROUTE, FEEL, LFO2, MODFX, RING, MATRIX, MLFO, EXT_SIGNAL, TOUCH, GUITAR, CHAR2, LEVELS, LEARN, PAGE_COUNT };   /* 1.25: LEARN (GLO) */   /* 1.24: LEVELS (HOME twice) */   /* 1.23: GUITAR (FRIPP), TAPE CHAR 2 */
-static const char *const pages[] = {"TAPE", "INSTRUMENT", "PHRASING", "FUZZ", "SCALES", "WAH", "AMP", "PLATE", "ENV","COMP","LFO","MIDI","BLE MIDI","ARP","OFF-TAPE","KEYS","TAPE CHAR","EQ","FILTER","HEAD 2","ARP PICK","ERASE","SPEED","TIMBRE","NOTE FX","MOTION","SOURCE","ROUTING","ARP FEEL","LFO 2","ENSEMBLE","RING MOD","MATRIX","MATRIX LFO","EXT. SIGNAL","TOUCH","GUITAR","TAPE CHAR 2","LEVELS","MIDI LEARN"};
+enum { HOME, SOUND, ART, FUZZ, SCALE, WAH, AMP, PLATE, ENV, COMP, LFO, MIDI, BT, ARP, OFF_TAPE, LIGHTS, CHARACTER, EQ, FILTER, HEAD2, PICK_ART, ERASE, SPEED, TIMBRE, NOTE_FX, MOTION, UNCERT, ROUTE, FEEL, LFO2, MODFX, RING, MATRIX, MLFO, EXT_SIGNAL, TOUCH, GUITAR, CHAR2, LEVELS, LEARN, LOOP, PAGE_COUNT };   /* 1.25 b2: LOOP (SEQ) */   /* 1.25: LEARN (GLO) */   /* 1.24: LEVELS (HOME twice) */   /* 1.23: GUITAR (FRIPP), TAPE CHAR 2 */
+static const char *const pages[] = {"TAPE", "INSTRUMENT", "PHRASING", "FUZZ", "SCALES", "WAH", "AMP", "PLATE", "ENV","COMP","LFO","MIDI","BLE MIDI","ARP","OFF-TAPE","KEYS","TAPE CHAR","EQ","FILTER","HEAD 2","ARP PICK","ERASE","SPEED","TIMBRE","NOTE FX","MOTION","SOURCE","ROUTING","ARP FEEL","LFO 2","ENSEMBLE","RING MOD","MATRIX","MATRIX LFO","EXT. SIGNAL","TOUCH","GUITAR","TAPE CHAR 2","LEVELS","MIDI LEARN","LOOP"};
 static const char *const names[][4] = {{"Delay", "FDBK", "Send", "Return"},
-                                       {"Voice", "Drive", "Engine", "Mode"},
-                                       {"Gliss", "MS", "Bend", "Glide"}, {"Drive","Tone","Bias","Mix"}, {"Mode","Root","Transp.","Tune"}, {"Sweep","Res","Tone","Mix"}, {"Gain","Bass","Treble","Vol"}, {"Mix","Decay","Damp","Pre ms"}, {"A ms","D ms","S %","R ms"},{"Thresh","Ratio","Rel ms","Gain"},{"HZ","Cent","Wait ms","Rise ms"},{"RX CH","CC IN","Sync","Beats"},{"Radio","Device","Keys Out","Thru"},{"Play","HZ","Gate %","Accent"},{"Level %","Tone","Pan","Time ms"},{"Light","Hold Key","Velocity","Hold s"},{"HF Loss","Sat","Wow","Flutter"},{"Low","Mid","Mid Hz","High"},{"Type","Cut Hz","Res","Mix %"},{"Head 2","Level %","Length","Reverse"},{"Wait ms","Rise ms","Legato","Semi"},{"Mode","Arm","Depth %","Soft"},{"cm/s","Mode","Glide","Fine"},{"Color","Body"},{"Dir","Tone","Damp","Pedal"},{"Rate","Depth","Shape","Delay"},{"Wi-Fi","Shape","Station","Slew"},{"Target","Amount","Target 2","Amount 2"},{"Swing","Accent","Human","Repeat"},{"Rate","Shape","Target","Depth"},{"Type","Rate","Depth","Mix %"},{"Ring","Ratio","Excite","Drift"},{"Slot","Source","Target","Amount"},{"LFO A","LFO B","Spread","Shape"},{"Source","Gain","Path","Gate"},{"Vel>Tone","Vel>Lvl","Tremolo","Trem Hz"},{"Drift","Settle","Bend","Wheel"},{"LF Loss","Bump","Hiss","Dropout"},{"Instr","Plate","Ext","OffTape"},{"Learn","Slot","Clear","Profile"}};
+                                       {"Voice", "Tone", "Transp.", "Key Vel"},
+                                       {"Gliss", "MS", "Bend", "Glide"}, {"Drive","Tone","Bias","Mix"}, {"Mode","Root","Transp.","Tune"}, {"Sweep","Res","Tone","Mix"}, {"Gain","Bass","Treble","Vol"}, {"Mix","Decay","Damp","Pre ms"}, {"A ms","D ms","S %","R ms"},{"Thresh","Ratio","Rel ms","Gain"},{"HZ","Cent","Wait ms","Rise ms"},{"RX CH","CC IN","Sync","Beats"},{"Radio","Device","Keys Out","Thru"},{"Play","HZ","Gate %","Accent"},{"Level %","Tone","Pan","Time ms"},{"Light","Hold Key","MIDI Vel","Curve"},{"HF Loss","Sat","Wow","Flutter"},{"Low","Mid","Mid Hz","High"},{"Type","Cut Hz","Res","Mix %"},{"Head 2","Level %","Length","Reverse"},{"Wait ms","Rise ms","Legato","Semi"},{"Mode","Arm","Depth %","Soft"},{"cm/s","Mode","Glide","Fine"},{"Color","Body"},{"Dir","Tone","Damp","Pedal"},{"Rate","Depth","Shape","Delay"},{"Wi-Fi","Shape","Station","Slew"},{"Target","Amount","Target 2","Amount 2"},{"Swing","Accent","Human","Repeat"},{"Rate","Shape","Target","Depth"},{"Type","Rate","Depth","Mix %"},{"Ring","Ratio","Excite","Drift"},{"Slot","Source","Target","Amount"},{"LFO A","LFO B","Spread","Shape"},{"Source","Gain","Path","Gate"},{"Vel>Tone","Vel>Lvl","Tremolo","Trem Hz"},{"Drift","Settle","Bend","Wheel"},{"LF Loss","Bump","Hiss","Dropout"},{"Instr","Plate","Ext","OffTape"},{"Learn","Slot","Clear","Profile"},{"Mode","Decay","Length","FDBK"}};
 static volatile int knob[][4] = {
-    {40, 81, 80, 72}, {0, 55, 0, 0}, {1, 24, 22, 5}, {54,45,18,42}, {0,6,0,0}, {40,52,60,0}, {32,48,42,85}, {19,72,52,18}, {38,32,84,36},{46,2,40,12},{5,22,12,20},{0,1,0,8},{0,0,1,0},{0,9,72,38},{25,100,50,180},{2,0,110,10},{32,0,0,0},{12,12,4,12},{0,77,0,100},{0,100,73,0},{12,36,1,7},{0,0,100,0},{2,0,0,0},{4,4,4,4},{0,10,48,0},{1,0,0,0},{0,0,0,3},{0,0,4,0},{0,1,0,1},{12,0,4,0},{0,30,50,50},{0,2,0,0},{0,0,0,0},{3,2,2,0},{0,50,0,0},{10,10,0,4},{0,0,2,50},{0,0,0,0},{0,0,0,0},{0,0,0,0}};
+    {40, 81, 80, 72}, {0, 0, 0, 110}, {1, 24, 22, 5}, {54,45,18,42}, {0,6,0,0}, {40,52,60,0}, {32,48,42,85}, {19,72,52,18}, {38,32,84,36},{46,2,40,12},{5,22,12,20},{0,1,0,8},{0,0,1,0},{0,9,72,38},{25,100,50,180},{2,0,0,1},{32,0,0,0},{12,12,4,12},{0,77,0,100},{0,100,73,0},{12,36,1,7},{0,0,100,0},{2,0,0,0},{4,4,4,4},{0,10,48,0},{1,0,0,0},{0,0,0,3},{0,0,4,0},{0,1,0,1},{12,0,4,0},{0,30,50,50},{0,2,0,0},{0,0,0,0},{3,2,2,0},{0,50,0,0},{10,10,0,4},{0,0,2,50},{0,0,0,0},{0,0,0,0},{0,0,0,0},{0,0,40,81}};
 static const int maximum[][4] = {{80, 100, 100, 100},
-                                 {1, 100, 4, 1},
+                                 {1, 10, 4, 127},
                                  
-                                 {1, 100, 80, 9}, {100, 100, 100, 100}, {2, 11, 12, 50},{100,100,100,100},{100,100,100,100},{100,100,100,80},{100,100,100,100},{100,8,100,100},{9,80,100,100},{16,1,1,16},{2,8,1,1},{1,16,95,100},{100,100,100,180},{2,1,127,20},{100,100,100,100},{31,31,15,31},{7,100,100,100},{1,100,95,1},{100,100,1,24},{1,1,100,100},{96,1,100,50},{8,8,8,8},{1,16,95,1},{2,7,3,8},{1,2,8,8},{12,100,12,100},{50,3,100,4},{40,6,10,100},{8,100,100,100},{8,8,2,8},{3,3,14,7},{7,7,7,1},{2,100,3,100},{20,20,16,8},{25,20,12,100},{31,31,31,31},{100,100,100,100},{1,15,1,2}};
-static const int minimum[][4] = {{40}, {0}, {0, 1, 0, 2}, {0}, {0,0,-12,-50},{0},{0},{0},{0},{0,1,0,0},{2,0,0,0},{0,0,0,1},{0},{0,-9,20,0},{0,0,0,20},{0,0,1,5},{0},{0},{0},{0,0,50,0},{0},{0},{0,0,0,-50},{0},{0,3,20,0},{0},{0},{0,-100,0,-100},{0,0,0,1},{0,0,0,-100},{0},{0},{0,0,0,-7},{0},{0},{0},{0},{0},{0},{0}};
+                                 {1, 100, 80, 9}, {100, 100, 100, 100}, {2, 11, 12, 50},{100,100,100,100},{100,100,100,100},{100,100,100,80},{100,100,100,100},{100,8,100,100},{9,80,100,100},{16,1,1,16},{2,8,1,1},{1,16,95,100},{100,100,100,180},{2,1,127,2},{100,100,100,100},{31,31,15,31},{7,100,100,100},{1,100,95,1},{100,100,1,24},{1,1,100,100},{96,1,100,50},{8,8,8,8},{1,16,95,1},{2,7,3,8},{1,2,8,8},{12,100,12,100},{50,3,100,4},{40,6,10,100},{8,100,100,100},{8,8,2,8},{3,3,14,7},{7,7,7,1},{2,100,4,100},{20,20,16,8},{25,20,12,100},{31,31,31,31},{100,100,100,100},{1,15,1,2},{1,20,80,100}};
+static const int minimum[][4] = {{40}, {0,-10,0,1}, {0, 1, 0, 2}, {0}, {0,0,-12,-50},{0},{0},{0},{0},{0,1,0,0},{2,0,0,0},{0,0,0,1},{0},{0,-9,20,0},{0,0,0,20},{0,0,0,0},{0},{0},{0},{0,0,50,0},{0},{0},{0,0,0,-50},{0},{0,3,20,0},{0},{0},{0,-100,0,-100},{0,0,0,1},{0,0,0,-100},{0},{0},{0,0,0,-7},{0},{0},{0},{0},{0},{0},{0},{0,0,40,0}};
 static int knob_lo(int p,int k), knob_hi(int p,int k), page_available(int p,int engine);
 static int learn_count(void); static void learn_start(int on), learn_clear(void), learn_pick(int p,int k), remote_notice(const char *head,const char *line);   /* 1.25 */
 /* 1.24 LEVELS: the instrument (AMP Vol), the plate, EXT. SIGNAL's gain and the OFF-TAPE echo, in one place */
 static const unsigned char level_map[4][2]={{AMP,3},{PLATE,0},{EXT_SIGNAL,1},{OFF_TAPE,0}};
-static void levels_sync(void){for(int k=0;k<4;k++)knob[LEVELS][k]=knob[level_map[k][0]][level_map[k][1]];}
+/* 1.25 b2: controls shown on a second page (LEVELS; LOOP Length and FDBK = TAPE Delay and FDBK; INSTRUMENT Transp. =
+   SCALES Transp.). The INSTRUMENT one cannot be copied into its cell, which still holds the engine. */
+static int mirror(int p,int k,int *tp,int *tk){
+  if(p==LEVELS){*tp=level_map[k&3][0];*tk=level_map[k&3][1];return 1;}
+  if(p==LOOP && k>=2){*tp=HOME;*tk=k-2;return 1;}
+  if(p==SOUND && k==2){*tp=SCALE;*tk=2;return 1;}
+  *tp=p;*tk=k;return 0;
+}
+static int mirror_value(int p,int k){int tp,tk;mirror(p,k,&tp,&tk);return knob[tp][tk];}
+static void levels_sync(void){for(int k=0;k<4;k++)knob[LEVELS][k]=knob[level_map[k][0]][level_map[k][1]];knob[LOOP][2]=knob[HOME][0];knob[LOOP][3]=knob[HOME][1];}
+static int fripp_drive=55;                        /* 1.25 b2: FRIPP's pickup drive, kept in each program (INSTRUMENT K2 is now Tone) */
 static const char *const air_voices[]={"FIELD","TAM-TAM","BELLS","STUDIE II","WOOD"};   /* 1.23 b2: STOCKHAUSEN */
-static const char *const riley_voices[]={"ORGAN","REED","REED ORG","HARMON."};
+static const char *const riley_voices[]={"ORGAN","REED","REED ORG","HARMON.","SOPRANO","ROCKSI.","PULSE","TANPURA"};   /* 1.25 b2: four more */
 static const char *const ambient_voices[]={"PIANO","PIANO","GLASS","CHOIR","SAMPLED","BOW GL.","E.GLASS","D.CHOIR","T.HAZE","ABYSS","NOCTURNE","UMBRA"};
 /* 1.20: the ENO voice menu. Stored numbers stay as they were (presets keep their voice); 1 was
    Bright Piano and now plays the Piano. 9-11 are the dark pads. */
@@ -92,8 +103,10 @@ static const char *const timbre_labels[][4]={
   {"Hammer","Body","Damper","Reson."},{"Hammer","Body","Damper","Reson."},{"Strike","Alloy","Octave","Sympath."},{"Wave","Air","Octave","Sympath."},
   {"Tone","Body","Octave","Sympath."},{"Bow","Glass","Octave","Sympath."},{"4 FT","2 2/3 FT","Perc","Leslie"},{"Edge","Breath","Perc","Leslie"},
   {"4 FT","Mixture","Perc","Leslie"},{"Bellows","Air","Perc","Leslie"},{"Beat","Color","Sub","Drift"},{"Beat","Color","Sub","Drift"},
-  {"Beat","Color","Sub","Drift"},{"Beat","Color","Sub","Drift"},{"Beat","Color","Drift","Shape"},{"Vowel","Blend","Drift","Air"},{"Noise","Tone","Swell","Drift"},{"Sub","Dark","Drift","Swell"},{"Spread","Tone","Motion","Air"},{"Hollow","Tone","Breath","Rumble"},{"Tune","Inertia","Material","Ring"}};
+  {"Beat","Color","Sub","Drift"},{"Beat","Color","Sub","Drift"},{"Beat","Color","Drift","Shape"},{"Vowel","Blend","Drift","Air"},{"Noise","Tone","Swell","Drift"},{"Sub","Dark","Drift","Swell"},{"Spread","Tone","Motion","Air"},{"Hollow","Tone","Breath","Rumble"},{"Tune","Inertia","Material","Ring"},
+  {"Bright","Air","Growl","Vibrato"},{"Bright","Decay","Buzz","Chorus"},{"Hard","Decay","Octave","Wood"},{"Jivari","Decay","Fifth","Shimmer"}};   /* 1.25 b2 RILEY */
 static inline __attribute__((always_inline)) int voice_kind_now(void) { if(knob[SOUND][2]==4)return AIR;if(knob[SOUND][2]==1){int v=knob[SOUND][0];if(v>=9)return ABYSS+v-9;if(v>=6)return EVENING+v-6;if(v==1)return PIANO;}if(!knob[SOUND][2])return knob[SOUND][0]==1||knob[SOUND][0]==3?HOLLOW:SINGING;   /* 1.24: REVERSE and BITE sing, DRY is hollow */
+  if(knob[SOUND][2]==2 && knob[SOUND][0]>=4)return SOPRANO+knob[SOUND][0]-4;   /* 1.25 b2 */
   return (knob[SOUND][2]==3 ? BEATING : knob[SOUND][2]==2 ? ORGAN : PIANO) + knob[SOUND][0]; }
 static int voice_kind(void) { return voice_kind_now(); }
 /* Arpeggio rate: values 3..32 are whole hertz as before; below 3 the knob slows
@@ -101,7 +114,7 @@ static int voice_kind(void) { return voice_kind_now(); }
 static const unsigned short arp_slow100[12] AUDIO_TABLE = {250,200,150,125,100,75,50,33,25,20,10,5};
 static inline __attribute__((always_inline)) int arp_hz100(int v){return v>=3?v*100:arp_slow100[v<-9?11:2-v];}
 /* Voices whose third and fourth TIMBRE knobs are new in Lab 8 (stored in the Lab record). */
-static inline __attribute__((always_inline)) int new_timbre_kind(int k){return k>=GLASS_BELL && k<=FIFTH;}
+static inline __attribute__((always_inline)) int new_timbre_kind(int k){return (k>=GLASS_BELL && k<=FIFTH) || k>=SOPRANO;}   /* 1.25 b2: the new RILEY voices too */
 static int page, octave;
 static volatile int vib_on = 1;
 static volatile int midi_bend, midi_wheel;      /* 1.23: pitch bend and mod wheel, every engine */
@@ -181,6 +194,8 @@ static inline __attribute__((always_inline)) unsigned timeline_step(int kind,int
   }
   return kind==SAMPLED || kind==BOWED?16000u:piano_step[note];
 }
+static const unsigned short vel_full[128]={16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,17,19,20,22,23,25,26,28,30,31,33,35,37,39,41,43,45,47,50,52,54,57,59,61,64,67,69,72,75,77,80,83,86,89,92,95,98,102,105,108,112,115,118,122,125,129,133,136,140,144,148,152,156,160,164,168,172,176,181,185,189,194,198,203,207,212,217,221,226,231,236,241,246,251,256,261,266,272,277,282,288,293,299,304,310,315,321,327,333,339,344,350,356,363,369,375,381,387,394,400,406,413};   /* 1.25 b2: TOUCH Vel>Lvl at 20, Q8: (velocity/100)^2, -24..+6 dB */
+static int fripp_vel_gain=256,fripp_vt_c=256;      /* 1.25 b2: FRIPP's TOUCH acts after the pickup and the amp */
 static void strike(int slot, int note, int velocity, int kind) {
   String *s = &strings[slot];
   int i, lp = 0, lp2 = 0;
@@ -192,9 +207,14 @@ static void strike(int slot, int note, int velocity, int kind) {
   s->shed = 0;
   s->style = kind<PIANO && !knob[SOUND][2] && knob[SOUND][0]>=2 ? knob[SOUND][0]-1 : 0;s->cut=0;   /* 1.24 */
   s->guitar_drift = kind<PIANO && knob[SOUND][2]==0 && knob[GUITAR][0] ? (int)(rnd()%(unsigned)(2*knob[GUITAR][0]+1))*4096/100-knob[GUITAR][0]*4096/100 : 0;   /* 1.23: every FRIPP note a little off */
-  { int vl=knob[TOUCH][1],vt=knob[TOUCH][0];      /* 1.22 TOUCH: 10 = as before; velocity 100 is the pivot */
-    s->vel_gain=bound(256+(vl-10)*(velocity-100)*256/1270,32,512);
-    s->vt_c=kind>=ORGAN && vt>10?256-(vt-10)*(127-bound(velocity,1,127))*22/127:256;s->vt_y=0; }
+  { int vl=knob[TOUCH][1],vt=knob[TOUCH][0],v=bound(velocity,1,127);   /* TOUCH: 10 = as before; velocity 100 is the pivot */
+    /* 1.25 b2: Vel>Lvl reaches (velocity/100)^2 at 20 (about 24 dB from the softest to the loudest), the inverse below 10;
+       Vel>Tone above 10 closes a low-pass on soft notes, much more than before */
+    int g=bound(256+((int)vel_full[v]-256)*(vl-10)/10,16,512);
+    int c=vt>10?bound(256-(vt-10)*(127-v)*40/127,20,256):256;
+    if(kind<PIANO && !knob[SOUND][2]){fripp_vel_gain=g;fripp_vt_c=c;s->vel_gain=256;s->vt_c=256;}   /* FRIPP: after the fuzz */
+    else{s->vel_gain=g;s->vt_c=kind>=ORGAN?c:256;}
+    s->vt_y=0; }
   s->tail = s->active && kind>=PIANO ? s->last : 0;   /* 1.22: a stolen voice fades over ~1.5 ms instead of jumping (a click); FRIPP as before */
   s->increment = (0xffffffffu / ((unsigned)delay + 64u)) * 256u;
   s->motion_phase=0;s->motion_filter=0;
@@ -453,7 +473,7 @@ static AUDIO_FAST int piano_tick(String *s) {
     if(SAMPLE_KIND(s->kind)) s->sample_step=11889u*(period256[s->sample_note]+64u)/read_delay;
     else s->sample_step=(timeline_step(s->kind,s->note)/32)*(period256[s->note]+64u)/read_delay*32;
     if(knob[SOUND][2]==1) {
-      s->piano_tone=bound(16+knob[NOTE_FX][1]*7+(knob[TIMBRE][0]-4)*22+s->strength*knob[TOUCH][0]/20+(s->kind==BRIGHT?45:0),16,245);   /* 1.22 TOUCH Vel>Tone (10: as before) */   /* 1.21: K1 reaches further */
+      s->piano_tone=bound(16+70+(knob[NOTE_FX][1]-10)*16+(knob[TIMBRE][0]-4)*30+s->strength*knob[TOUCH][0]/20+(knob[TOUCH][0]>10?(knob[TOUCH][0]-10)*(s->strength-100)/8:0)+(s->kind==BRIGHT?45:0),16,245);   /* 1.25 b2: Hammer wider, Vel>Tone above 10 */   /* 1.22 TOUCH Vel>Tone (10: as before) */   /* 1.21: K1 reaches further */
       s->damper=knob[NOTE_FX][2];
     }
   }
@@ -507,6 +527,7 @@ static AUDIO_FAST int piano_tick(String *s) {
   }
   /* The felt damper darkens released notes; ENV sets their amplitude. */
   int tone=(s->gate || (pedal && SAMPLE_KIND(s->kind)))?s->piano_tone:DIVK(s->piano_tone*(112-s->damper),112);
+  if(tone<128)tone=DIVK(tone*tone,128);           /* 1.25 b2: Tone, Hammer and Damp reach a dark felt (as before from the middle up) */
   if(mtx.active)tone=bound(tone+DIVK(matrix_at(s,MT_COLOR)*96,127),8,250);   /* 1.21 MATRIX Color (ENO): brighter / darker */
   s->hammer_filter+=DIVK((sample-s->hammer_filter)*tone,256);
   int amp=256;                                 /* 1.22: the tremolo is TOUCH's, for every engine */
@@ -519,7 +540,8 @@ static AUDIO_FAST int piano_tick(String *s) {
 
 static AUDIO_FAST int envelope_tick(String *s) {
   if ((!s->gate && !(pedal && ENO_KIND(s->kind))) || s->shed) {   /* 1.22 b5: the pedal holds every ENO voice */
-    if (!s->release_step) s->release_step=1+s->env_q8/s->release_length;
+    if (!s->release_step){ s->release_step=1+s->env_q8/s->release_length;
+      if(s->kind<=BRIGHT && s->kind>=PIANO && knob[TIMBRE][2]!=4)s->release_step=s->release_step*(2+knob[TIMBRE][2])/6+1; }   /* 1.25 b2 Damper: the felt stops the strings sooner or later (4 = as before) */
     s->env_q8-=s->release_step;
     if(s->env_q8<=0) { s->active=0; return 0; }
   } else if(!s->peaked) {
@@ -598,6 +620,74 @@ static AUDIO_FAST int motion_sample(String *s,int sample){
     return sample+(s->motion_filter-sample)*((128+wave)*depth)/2048;
   return sample;                                   /* 1.22 b5: the tremolo is TOUCH's (or the MATRIX's) */
 }
+/* 1.25 b2: four more RILEY voices, after Terry Riley's records. TIMBRE a b c d (0-8; c and d start at 0).
+ *   SOPRANO      the soprano saxophone of Poppy Nogood: a bright reed, breath, growl, a late vibrato. Bright, Air, Growl, Vibrato.
+ *   ROCKSICHORD  the electric harpsichord of A Rainbow in Curved Air: a bright pluck that darkens. Bright, Decay, Buzz, Chorus.
+ *   PULSE        the repeated C of In C, on a mallet (partials 1, 4, 9.9). Hard, Decay, Octave, Wood.
+ *   TANPURA      Pran Nath's drone: a long pluck whose buzzing bridge (jivari) sweeps the harmonics. Jivari, Decay, Fifth, Shimmer. */
+static const unsigned char pluck_kd[9]={95,68,48,34,24,17,12,8,6};   /* decay per sample (Q20 of the level): 0.25 s .. 4 s */
+static AUDIO_FAST int riley_voice(String *s){
+  VoiceX *x=(VoiceX *)(void *)s->line;
+  int a=knob[TIMBRE][0],b=knob[TIMBRE][1],c=knob[TIMBRE][2],d=knob[TIMBRE][3];
+  if(!(s->pitch_clock++&15))update_pitch(s);
+  unsigned inc=s->increment,p=s->phase;
+  if(!x->clock++){x->perc=32767<<12;x->follow=32767<<12;}
+  int wave;
+  if(s->kind==SOPRANO){
+    int vib=0;
+    if(d && x->clock>15000u){x->rotor+=500000u;vib=sinus(x->rotor)*d*(int)bound(((int)x->clock-15000)>>7,0,128)>>7;}   /* comes in after a third of a second */
+    s->phase+=inc+(unsigned)((int)(inc>>16)*vib);
+    wave=sinus(p)*9+sinus(2u*p)*(3+a/2)+sinus(3u*p)*(3+a/2);
+    if(inc<0x10000000u)wave+=sinus(4u*p)*(1+a/3)+sinus(5u*p)*(1+a/3);
+    if(inc<0x08000000u)wave+=sinus(7u*p)*a/4;
+    x->drift+=DIVK(rnd()-x->drift,8);
+    wave+=DIVK(x->drift*(b+(x->clock<2000u?6:0)),2048);                 /* breath, more at the onset */
+    if(c){x->oct_phase+=2900000u;wave=DIVK(wave*(256-DIVK(c*(127+sinus(x->oct_phase+(unsigned)(rnd()<<12))),16)),256);}   /* growl */
+    return DIVK(wave*s->strength,1024);
+  }
+  s->phase+=inc;
+  if(s->kind==ROCKSICHORD){
+    int env=x->perc>>15, hb=DIVK((a+2)*(x->follow>>19),10);                 /* level 0..4095, brightness 0..~255 */
+    int w=sinus(p)*2048+(sinus(2u*p)*6+sinus(3u*p)*5)*hb;
+    if(inc<0x10000000u)w+=(sinus(4u*p)*4+sinus(6u*p)*3)*hb;
+    if(inc<0x08000000u)w+=sinus(9u*p)*2*hb;
+    if(d){s->sample_wave+=inc+(inc>>9)*(unsigned)d/2;w+=DIVK((sinus(s->sample_wave)*2048+sinus(2u*s->sample_wave)*4*hb)*d,8);}
+    wave=DIVK(DIVK(w,256)*env,4096);
+    if(c){int y=bound(wave*3,-1400,1400);wave+=DIVK((y-wave)*c,8);}       /* the jack's buzz */
+    int kd=pluck_kd[b];if(!s->gate)kd+=60;                                 /* a released key is damped */
+    x->perc-=(x->perc>>20)*kd+(x->perc>>14);x->follow-=(x->follow>>20)*kd*3+(x->follow>>13);
+    if(x->perc<0)x->perc=0;if(x->follow<0)x->follow=0;
+    return DIVK(wave*s->strength,800);
+  }
+  if(s->kind==PULSE){
+    int env=x->perc>>15, hi=x->follow>>15;
+    x->oct_phase+=inc*4u;x->sub_phase+=inc*10u-inc/10u;
+    wave=sinus(p)*12+DIVK(sinus(x->oct_phase)*(2+a)*hi,4096*2)+DIVK(sinus(x->sub_phase)*a*hi,4096*3);
+    if(c){s->sample_wave+=inc*2u;wave+=sinus(s->sample_wave)*c/2;}            /* an octave up */
+    wave=DIVK(wave*env,4096);
+    if(d && x->click){x->click--;wave+=DIVK(rnd()*d*x->click,160*2048);}       /* the wood of the mallet */
+    int kd=pluck_kd[b]*2;if(!s->gate)kd+=40;
+    x->perc-=(x->perc>>20)*kd+(x->perc>>14);x->follow-=(x->follow>>20)*kd*(6+a)+(x->follow>>12);
+    if(x->perc<0)x->perc=0;if(x->follow<0)x->follow=0;
+    return DIVK(wave*s->strength,900);
+  }
+  /* TANPURA */
+  int env=x->perc>>15;
+  unsigned sweep=x->clock*(unsigned)(3+d*2);                                 /* the jivari's sweep: down the harmonics, again and again */
+  int centre=256*7-(int)((sweep>>10)%1536u);                                 /* Q8 harmonic number, 7 .. 1 */
+  wave=sinus(p)*6;
+  for(int h=2;h<=7;h++){
+    if(inc*(unsigned)h<inc || inc*(unsigned)h>0x60000000u)break;
+    int dist=absolute(h*256-centre),w=(a+1)*bound(256-dist/2,0,256)/96+6/h;
+    wave+=sinus(p*(unsigned)h)*w;
+  }
+  if(c){s->sample_wave+=inc-inc/3u;wave+=DIVK((sinus(s->sample_wave)*5+sinus(2u*s->sample_wave)*3)*c,8);}   /* Pa: a fifth below */
+  s->bell_phase+=inc+(inc>>11);wave+=sinus(s->bell_phase)*2;                 /* the second Sa string, a little apart */
+  wave=DIVK(wave*env,4096);
+  int kd=pluck_kd[b]/3+1;if(!s->gate)kd+=10;
+  x->perc-=(x->perc>>20)*kd+(x->perc>>16);if(x->perc<0)x->perc=0;
+  return DIVK(wave*s->strength,1024);
+}
 static AUDIO_FAST int string_tick(String *s) {
   if (!s->active)
     return 0;
@@ -606,6 +696,7 @@ static AUDIO_FAST int string_tick(String *s) {
   if(mtx.active && !matrix_own(s))level=level*bound(128+matrix_at(s,MT_LEVEL),0,256)>>7;   /* 1.21 MATRIX Level */
   if(s->vel_gain!=256)level=level*s->vel_gain>>8;                                          /* 1.22 TOUCH Vel>Level */
   if(s->kind==AIR) return DIVK(air_modal_tick(s)*level,32768);
+  if(s->kind>=SOPRANO)return (riley_voice(s)*level)>>15;   /* 1.25 b2 */
   if(s->kind>=EVENING)return DIVK(motion_sample(s,pad_tick(s))*level,32768);
   if(s->kind>=ORGAN) {
     if (!(s->pitch_clock++ & 15)) update_pitch(s);
@@ -704,7 +795,7 @@ static AUDIO_FAST int string_tick(String *s) {
     else s->cut = 0;
   }
   if (s->kind >= SINGING)
-    picked = singing_pickup(s, picked, knob[SOUND][1]);
+    picked = singing_pickup(s, picked, fripp_drive);
   return (picked * s->level) >> 15;
 }
 static int dec_samples;
@@ -805,7 +896,7 @@ static void rec_command(void) {
   if (transport == STOP && !has_loop) {
     position = 0;
     dec_samples = dec_n = dec_sum = prev_return = next_return = tape_lp = tape_hp = bump_low = bump_band = 0;
-    loop_mode = knob[SOUND][3];
+    loop_mode = knob[LOOP][0];                   /* 1.25 b2: LOOP Mode (was INSTRUMENT K4) */
     length = loop_mode ? CAPACITY : beat_length();
     transport = RECORD;
   } else if (transport == RECORD) {
@@ -1081,9 +1172,13 @@ static AUDIO_FAST void audio_loop(int32_t *out, uint32_t n, AudioBlock *b) {
   unsigned sums0=0, sums1=0, peaks0=0, peaks1=0;
   unsigned scope_write=scope_head;
   struct { int mix; } tone = { b->mix };
-  int shape=voice_kind_now(), drive=knob[SOUND][1];
+  static const unsigned short decay_q15[21]={0,30934,29205,27571,26029,24573,23198,21900,20675,19519,18427,17396,16423,15504,14637,13818,13045,12315,11627,10976,10362};   /* -0.5 dB a pass per step */
+  int loop_decay=decay_q15[bound(knob[LOOP][1],0,20)];
+  int shape=voice_kind_now(), drive=fripp_drive, itone=knob[SOUND][1];
+  int fripp_touch=!knob[SOUND][2] && (knob[TOUCH][0]!=10 || knob[TOUCH][1]!=10);static int fv_g=256,fv_y;
+  static int itone_lp;
   int send_level=knob[HOME][2], return_level=knob[HOME][3], resonance=knob[TIMBRE][3];
-  const int16_t *ext=b->ext; int ext_route=b->ext_route, ext_tape=ext && ext_route<2, ext_g=b->ext_g0<<8, ext_step=n?((b->ext_g1-b->ext_g0)<<8)/(int)n:0;
+  const int16_t *ext=b->ext; int ext_route=b->ext_route, ext_tape=ext && (ext_route<2 || ext_route==4), ext_g=b->ext_g0<<8, ext_step=n?((b->ext_g1-b->ext_g0)<<8)/(int)n:0;
   for (unsigned i = 0; i < n; i++) {
     if(phrase_enabled)phrase_tick();
     int dry=0, bridge=0;
@@ -1103,6 +1198,15 @@ static AUDIO_FAST void audio_loop(int32_t *out, uint32_t n, AudioBlock *b) {
     if(color_mod)colored=bound(amp_lp+DIVK((amp-amp_lp)*color_mod,90),-32767,32767);
     if(ext){ext_g+=ext_step;e=ext[i]*(ext_g>>8)>>12;if(!ext_route)colored=bound(colored+e,-32767,32767);}   /* 1.21: FX path */
     dry=instrument_fx(colored,&b->instrument);if(!tone_post_now)dry=tone_process(dry,tone.mix);
+    if(itone){                                    /* 1.25 b2 INSTRUMENT Tone, after the instrument's own effects (FRIPP's fuzz and amp too):
+                                                     below 0 a low-pass down to ~700 Hz, above 0 a high shelf up to +9.5 dB */
+      itone_lp+=DIVK((dry-itone_lp)*(itone<0?256+itone*23:64),256);
+      dry=itone<0?itone_lp:bound(dry+DIVK((dry-itone_lp)*itone,5),-32767,32767);
+    }
+    if(fripp_touch){                              /* 1.25 b2: FRIPP's velocity after the pickup and the amp (TOUCH not at 10) */
+      fv_g+=(fripp_vel_gain-fv_g+(fripp_vel_gain>fv_g?63:-63))/64;dry=dry*fv_g>>8;
+      if(fripp_vt_c<256){fv_y+=(dry-fv_y)*fripp_vt_c>>8;dry=fv_y;}
+    }
     if(ext && ext_route==1)dry+=e;                /* 1.21: DIRECT path, straight to the send and the monitor */
     if(level_mod)dry=DIVK(dry*bound(100+level_mod,0,200),100);   /* down to silence: a gate */
     if(b->trem_depth){trem_phase+=(unsigned)b->trem_inc;dry=dry*(256-DIVK(b->trem_depth*(127+sinus(trem_phase)),16))>>8;}   /* 1.22 TOUCH */
@@ -1117,6 +1221,7 @@ static AUDIO_FAST void audio_loop(int32_t *out, uint32_t n, AudioBlock *b) {
     int dl=dry, dr=dry;
     if(fx_type && !fx_post)mod_fx(dry,&dl,&dr,fx_type,fx_inc,fx_depth,fx_mix);
     int send = DIVK((fx_type && !fx_post?DIVK((dl+dr),2):dry) * send_level, 100), ret = 0;
+    if(ext && ext_route==4)send=bound(send+DIVK(e*send_level,100),-32767,32767);   /* 1.25 b2 TAPE ONLY: to the tape, not heard live (no feedback from a microphone) */
     if (transport != STOP) {
       ret = prev_return + DIVK((next_return - prev_return) * dec_n, 768);
       dec_sum += send;
@@ -1168,6 +1273,7 @@ static AUDIO_FAST void audio_loop(int32_t *out, uint32_t n, AudioBlock *b) {
             valid_samples++;
         } else {
           advance_head(0);
+          if(loop_decay && position<valid_samples){int v=tape[position];tape[position]=(int16_t)((v*loop_decay+(v<0?32767:0))>>15);}   /* 1.25 b2 LOOP Decay: the loop fades while it plays */
         }
         dec_samples=dec_sum = 0;
         if (reverse && transport == HOLD) {
@@ -1300,7 +1406,7 @@ static void app_audio(int32_t *out, uint32_t n) {
     }
   }
   unsigned layer_length = knob[HEAD2][2]==73 ? length * 731u / 1000u : length * (unsigned)knob[HEAD2][2] / 100u;
-  int layer_target = knob[SOUND][2]==1 && knob[HEAD2][0] ? 256*knob[HEAD2][1]/100 : 0;
+  int layer_target = knob[HEAD2][0] ?   /* 1.25 b2: every engine */ 256*knob[HEAD2][1]/100 : 0;
   ToneControls tone=tone_controls();
   matrix_block(n);
   if(mtx.active && mtx.global[MT_FILTER]){int f=mtx.global[MT_FILTER]*60/127;if(!tone.mode){tone.mode=1;tone.mix=100;tone.cutoff=70;}tone.cutoff=bound(tone.cutoff+f,0,100);}   /* MATRIX Filter */
@@ -1422,10 +1528,10 @@ static void tenths_text(char *s,int v,const char *unit){   /* v in hundredths */
   int n=0;while(s[n])n++;while(*unit)s[n++]=*unit++;s[n]=0;
 }
 static const char *value_text(int k, char *s) {
-  if(page==LEVELS){int was=page;page=level_map[k&3][0];const char *t=value_text(level_map[k&3][1],s);page=was;return t;}   /* 1.24 */
+  {int tp,tk;if(mirror(page,k,&tp,&tk)){int was=page;page=tp;const char *t=value_text(tk,s);page=was;return t;}}   /* 1.24 LEVELS, 1.25 b2 mirrors */
   int v = knob[page][k];
   if(page==EXT_SIGNAL && k==0)return ((const char *const[]){"OFF","PHONE","USB MIC"})[bound(v,0,2)];
-  if(page==EXT_SIGNAL && k==2)return ((const char *const[]){"FX","DIRECT","FX ONLY","THRU"})[bound(v,0,3)];
+  if(page==EXT_SIGNAL && k==2)return ((const char *const[]){"FX","DIRECT","FX ONLY","THRU","TAPE ONLY"})[bound(v,0,4)];
   if(page==EXT_SIGNAL && k==3 && !v)return "OFF";
   if(page==NOTE_FX && k==3)return v?"ON":"OFF";                 /* 1.22: Pedal */
   if(page==TOUCH && k<3){if(k==2 && !v)return "OFF";number(s,v*(k==2?25:10)/(k==2?4:2));return s;}   /* percent */
@@ -1448,8 +1554,10 @@ static const char *value_text(int k, char *s) {
   }
   if(page==OFF_TAPE && k==2){if(v==50)return "C";s[0]=v<50?'L':'R';number(s+1,absolute(v-50)*2);return s;}
   if(page==LIGHTS && k==1)return v?"RELEASE":"RESTART";
-  if(page==LIGHTS && k==3){tenths_text(s,v*10,"s");return s;}
-  if(page==LIGHTS && k==2){number(s,v);return s;}
+  if(page==LIGHTS && k==3)return ((const char *const[]){"SOFT","LINEAR","HARD"})[bound(v,0,2)];   /* 1.25 b2: the MIDI keyboard's curve */
+  if(page==LIGHTS && k==2){if(!v)return "DYN";number(s,v);return s;}   /* 1.25 b2: MIDI Vel, DYN or fixed */
+  if(page==LOOP && k==0)return v?"FREE":"FIXED";      /* 1.25 b2 */
+  if(page==LOOP && k==1){if(!v)return "OFF";number(s,v);return s;}
   if(page==HEAD2 && k==3)return v?"REV":"FWD";
   if(page==HEAD2 && k==2){number(s,v);int n=0;while(s[n])n++;s[n]='%';s[n+1]=0;return s;}
   if(page==HEAD2 && k==1){number(s,v);return s;}
@@ -1510,10 +1618,7 @@ static const char *value_text(int k, char *s) {
   if (page == SOUND) {
     if (k == 0)
       return knob[SOUND][2]==4 ? air_voices[bound(v,0,4)] : knob[SOUND][2]==3 ? drones[v] : knob[SOUND][2]==2 ? riley_voices[v] : knob[SOUND][2]==1 ? ambient_voices[v] : voices[v];
-    if (k == 3)
-      return v ? "LOOP" : "TAPE";
-    if (k == 2)
-      return engines[v];
+    if (k == 1) { if (!v) return "0"; s[0] = v > 0 ? '+' : '-'; number(s + 1, absolute(v)); return s; }   /* 1.25 b2 Tone */
   }
   if (page == SCALE) return k == 0 ? mode_names[v] : tonic_names[v];
   if (page == ART && k == 0) return v ? "ON" : "OFF";
@@ -1610,6 +1715,7 @@ static void effect_display(void) {
 }
 static unsigned latch_keys, latch_armed;
 static void release_hold(unsigned keys);
+static unsigned char globals[24];                 /* 1.25 b2: defined with the settings below */
 #include "mt_presets.h"
 static unsigned intro_start;
 static int intro;
@@ -2121,7 +2227,7 @@ static void draw(void) {
   cv_rect(start,19,width,2,gold);
   for (int k = 0; k < 4; k++) {
     int x = 30 + 60 * k;                          /* every page has four knobs */
-    int v = knob[page][k], lo = knob_lo(page,k), hi = knob_hi(page,k);
+    int v = mirror_value(page,k), lo = knob_lo(page,k), hi = knob_hi(page,k);
     if(page==SOUND && !k && knob[SOUND][2]==1)v=eno_menu_pos(v);
     if(page==SPEED && !k && !knob[SPEED][1])hi=3;
     vintage_knob(x,41,v-lo,hi-lo);
@@ -2178,7 +2284,7 @@ static void wifi_gate_step(void){
     int note=bound(60+knob[SCALE][1]+12*octave,0,127);
     if(!phrase_count[note]){
       wifi_note=note;
-      phrase_event(note,knob[LIGHTS][2]);
+      phrase_event(note,knob[SOUND][3]);
     }
   }
   wifi_gate_previous=high;
@@ -2268,7 +2374,7 @@ static uint16_t midi_lit[128];
 static void update_leds(unsigned keys) {
   static const unsigned char page_button[PAGE_COUNT] = {
     BTN_HOME, BTN_EDIT, BTN_SEL, BTN_FX, BTN_SEL, BTN_FX, BTN_FX, BTN_FX,
-    BTN_ENV, BTN_FX, BTN_LFO, BTN_GLO, BTN_GLO, BTN_ARP, BTN_SEQ, BTN_GLO, BTN_SEQ, BTN_FX, BTN_FX, BTN_EDIT, BTN_ARP, BTN_SEQ, BTN_SEQ, BTN_EDIT, BTN_EDIT, BTN_EDIT, BTN_LFO, BTN_LFO, BTN_ARP, BTN_LFO, BTN_FX, BTN_EDIT, BTN_LFO, BTN_LFO, BTN_GLO, BTN_ENV, BTN_EDIT, BTN_SEQ, BTN_HOME, BTN_GLO
+    BTN_ENV, BTN_FX, BTN_LFO, BTN_GLO, BTN_GLO, BTN_ARP, BTN_SEQ, BTN_GLO, BTN_SEQ, BTN_FX, BTN_FX, BTN_EDIT, BTN_ARP, BTN_SEQ, BTN_SEQ, BTN_EDIT, BTN_EDIT, BTN_EDIT, BTN_LFO, BTN_LFO, BTN_ARP, BTN_LFO, BTN_FX, BTN_EDIT, BTN_LFO, BTN_LFO, BTN_GLO, BTN_ENV, BTN_EDIT, BTN_SEQ, BTN_HOME, BTN_GLO, BTN_SEQ
   };
   static unsigned previous_keys, previous_buttons;
   unsigned buttons = 1u << page_button[page];
@@ -2313,7 +2419,7 @@ static void app_setup(void) {
       if(v>=minimum[pg][k] && v<=maximum[pg][k])globals[i]=stored[i];}
     if(with_offtape)for(int i=16;i<20;i++){int pg=global_page[i][0],k=global_page[i][1];if(stored[i]>=minimum[pg][k] && stored[i]<=maximum[pg][k])globals[i]=stored[i];}
     if(globals[6]>1 || globals[5]>(globals[6]?96:3)){globals[5]=2;globals[6]=0;}
-    for(int i=7;i<16;i++)knob[global_page[i][0]][global_page[i][1]]=i==15?globals[i]-50:globals[i];
+    for(int i=7;i<16;i++)if(i!=8 && i!=9)knob[global_page[i][0]][global_page[i][1]]=i==15?globals[i]-50:globals[i];   /* 1.25 b2: 8 (old key Velocity) only seeds Key Vel; 9 (Hold s) unused */
     knob[SPEED][0]=globals[5];knob[SPEED][1]=globals[6];
   }
   else if(!settings_load(stored,7) && stored[6]<=1 && stored[5]<=(stored[6]?96:3)){
@@ -2338,7 +2444,9 @@ static void app_setup(void) {
   } else for(int i=0;i<LEARN_MAX;i++)learn_map[i].st=0;
   if(settings_load(&btm,sizeof btm) || btm.ok>1 || btm.autoon>1 || btm.profile>2){
     for(unsigned i=0;i<sizeof btm;i++)((unsigned char *)&btm)[i]=0;}
-  btm.name[16]=0;knob[LEARN][3]=btm.profile;
+  btm.name[15]=0;knob[LEARN][3]=btm.profile;
+  if(btm.midi_vel>127)btm.midi_vel=0;if(btm.vel_curve>2)btm.vel_curve=0;
+  knob[LIGHTS][2]=btm.midi_vel;knob[LIGHTS][3]=(btm.vel_curve+1)%3;   /* 1.25 b2 */
 #if !defined(GRANA_WEB) && !defined(DINGHY_HOST)
   if(btm.autoon && radio_power(1))knob[BT][0]=2;   /* Radio AUTO: on at power-on, the remembered controller again */
 #endif
@@ -2351,9 +2459,9 @@ static void app_setup(void) {
 }
 static void set_control(int k,int v) {
   intro=0;
-  if(page==LEVELS){int was=page;page=level_map[k&3][0];set_control(level_map[k&3][1],v);page=was;levels_sync();return;}
+  {int tp,tk;if(mirror(page,k,&tp,&tk)){int was=page;page=tp;set_control(tk,v);page=was;levels_sync();return;}}
   if(page==ERASE && (!k || !knob[ERASE][0])){knob[ERASE][1]=0;if(k)return;}
-  if(page==SOUND && k==2) { switch_engine(bound(v,0,4)); return; }
+  if(page==SOUND && k==2) { switch_engine(bound(v,0,4)); return; }   /* only from ALGORITHM / MIDI LEARN now (the knob is Transp.) */
   if(page==MATRIX){                               /* K1 picks a slot; K2-K4 edit that slot */
     v=bound(v,knob_lo(MATRIX,k),knob_hi(MATRIX,k));knob[MATRIX][k]=v;
     MatrixSlot *m=&mtx.slot[knob[MATRIX][0]];
@@ -2375,9 +2483,14 @@ static void set_control(int k,int v) {
     if(k==0){if(bound(v,0,1)!=learn_on)learn_start(bound(v,0,1));return;}
     if(k==3){v=bound(v,0,2);if(btm.profile!=v){btm.profile=(unsigned char)v;btm_changed=1;}}
   }
+  if(page==LIGHTS && k>=2){                        /* 1.25 b2: MIDI Vel and Curve, in the Bluetooth/MIDI record */
+    int nv=bound(v,minimum[page][k],maximum[page][k]);knob[page][k]=nv;
+    if(k==2)btm.midi_vel=(unsigned char)nv;else btm.vel_curve=(unsigned char)((nv+2)%3);   /* stored 0 = LINEAR */
+    btm_changed=1;return;
+  }
   if((page==LIGHTS && k) || (page==BT && k>=2) || (page==ERASE && k>=2) || (page==SPEED && k>=2) || page==OFF_TAPE || page==CHAR2){
     int nv=bound(v,minimum[page][k],maximum[page][k]);knob[page][k]=nv;
-    for(int i=7;i<24;i++)if(global_page[i][0]==page && global_page[i][1]==k)globals[i]=(unsigned char)(i==15?nv+50:nv);
+    for(int i=7;i<24;i++)if(i!=8 && i!=9 && global_page[i][0]==page && global_page[i][1]==k)globals[i]=(unsigned char)(i==15?nv+50:nv);
     globals_changed=1;light_changed=fm1_ms;return;
   }
   if(page==SPEED){
@@ -2445,6 +2558,9 @@ static void midi_input(unsigned src,unsigned st,unsigned a,unsigned b) {
   if(cmd==128 || (cmd==144 && !b)){tracked=midi_held(key,0);if(tracked){midi_lit[*tracked-1]--;post(EV_OFF,*tracked-1,0);*tracked=0;}return;}
   if(knob[MIDI][0] && knob[MIDI][0]!=(int)ch+1)return;
   if(cmd==144){intro=0;tracked=midi_held(key,1);if(*tracked){midi_lit[*tracked-1]--;post(EV_OFF,*tracked-1,0);}
+    if(knob[LIGHTS][2])b=(unsigned)knob[LIGHTS][2];   /* 1.25 b2 KEYS MIDI Vel: a fixed velocity, or the keyboard's through Curve */
+    else if(knob[LIGHTS][3]==0)b=127u-(127u-b)*(127u-b)/127u;            /* SOFT: loud with less force */
+    else if(knob[LIGHTS][3]==2)b=b*b/127u>0?b*b/127u:1u;                 /* HARD: more room for the soft notes */
     *tracked=1+scale_note(a);midi_lit[*tracked-1]++;post(EV_NOTE,*tracked-1,b);}
   if(cmd==224){midi_bend=(int)(b<<7|a)-8192;return;}   /* pitch bend: range on PHRASING (FRIPP: GUITAR) */
   if(cmd==192 && a<PROGRAM_COUNT){intro=0;recall_program(a);}
@@ -2512,16 +2628,16 @@ static unsigned latched_keys(void){       /* keys whose current pitch is held, f
 /* Each control's range; a few depend on the engine. 1.22 b5: PHRASING K3/K4 outside FRIPP are Bend (0-12 semitones)
    and Glide (LEGATO, ALWAYS); the matrix amounts are finer. */
 static int knob_lo(int p,int k){
-  if(p==LEVELS)return knob_lo(level_map[k&3][0],level_map[k&3][1]);
+  {int tp,tk;if(mirror(p,k,&tp,&tk))return knob_lo(tp,tk);}
   if(p==ART && k>=2 && knob[SOUND][2])return 0;
   if(p==MATRIX && k==3)return -63;
   return minimum[p][k];
 }
 static int knob_hi(int p,int k){
   int e=knob[SOUND][2];
-  if(p==LEVELS)return knob_hi(level_map[k&3][0],level_map[k&3][1]);
+  {int tp,tk;if(mirror(p,k,&tp,&tk))return knob_hi(tp,tk);}
   if(p==ARP && !k && e)return 4;
-  if(p==SOUND && !k)return e==1?ENO_VOICES-1:e==4?4:e?3:4;   /* 1.24: five FRIPP voices */   /* 1.23 b2: five STOCKHAUSEN voices */
+  if(p==SOUND && !k)return e==1?ENO_VOICES-1:e==4?4:e==2?7:e?3:4;   /* 1.25 b2: eight RILEY voices */   /* 1.24: five FRIPP voices */   /* 1.23 b2: five STOCKHAUSEN voices */
   if(p==ART && k>=2 && e)return k==2?12:1;
   if(p==MATRIX)return k==0?MT_SLOTS-1:k==1?3:k==2?MT_COUNT-1:63;
   if(p==MLFO && k<2)return 15;
@@ -2538,7 +2654,7 @@ static int page_available(int p,int engine){
     case TIMBRE:return engine!=0;
     case MOTION:return engine==1 && MOTION_KIND(voice_kind());   /* 1.22 b5 */
     case FEEL:return engine>0 && engine<4;
-    case NOTE_FX:case HEAD2:return engine==1;
+    case NOTE_FX:return engine==1;              /* 1.25 b2: HEAD 2 on every engine */
     case PICK_ART:return engine==0;
     case MATRIX:case MLFO:return engine!=0;   /* 1.21: every engine but FRIPP */
     case LFO2:case ROUTE:return engine==0;     /* 1.22 b5: FRIPP only (the others use the MATRIX) */
@@ -2564,7 +2680,7 @@ static void turn_select(int delta){
     LFO,LFO2,MATRIX,MLFO,UNCERT,ROUTE,                        /* LFO */
     SOUND,GUITAR,TIMBRE,RING,MOTION,NOTE_FX,HEAD2,            /* EDIT */
     EXT_SIGNAL,MIDI,LEARN,BT,LIGHTS,                          /* GLO (1.25: LEARN) */
-    SPEED,CHARACTER,CHAR2,OFF_TAPE,ERASE                      /* SEQ (1.24: the tape) */
+    SPEED,LOOP,CHARACTER,CHAR2,OFF_TAPE,ERASE                 /* SEQ (1.24: the tape; 1.25 b2: LOOP) */
   };
   unsigned char available[sizeof order];
   int count=0,current=0,engine=knob[SOUND][2],here=naming?SAVE_SCREEN:page;
@@ -2613,7 +2729,7 @@ static void app_step(void) {
   static unsigned home_started;
   static int home_pending;
   if(edge&(1u<<BTN_HOME)){home_started=fm1_ms;home_pending=1;}
-  if(home_pending && fm1_ms-home_started>=(unsigned)knob[LIGHTS][3]*100u){   /* KEYS Hold s */
+  if(home_pending && fm1_ms-home_started>=1000u){   /* HOME held 1 s: HOLD (1.25 b2: Hold s removed) */
     home_pending=0;
     if(latch_armed)release_hold(key_prev);
     else arm_hold(key_prev);
@@ -2623,12 +2739,13 @@ static void app_step(void) {
   if (edge & (1u << BTN_LFO)) {                    /* 1.22 b5: outside FRIPP LFO 2 and ROUTING live in the MATRIX */
     if(!knob[SOUND][2])page=page==LFO?LFO2:page==LFO2?UNCERT:page==UNCERT?ROUTE:LFO;
     else page=page==LFO?MATRIX:page==MATRIX?MLFO:page==MLFO?UNCERT:LFO; }
-  if (edge & (1u << BTN_EDIT))
-    page = knob[SOUND][2]==4 ? (page==SOUND ? TIMBRE : page==TIMBRE ? RING : SOUND) :   /* 1.23 b2: INSTRUMENT first, as elsewhere */ knob[SOUND][2] && page==SOUND ? TIMBRE :
-           knob[SOUND][2] && page==TIMBRE ? (page_available(MOTION,knob[SOUND][2])?MOTION:knob[SOUND][2]==1?NOTE_FX:SOUND) :
-           knob[SOUND][2]==1 && page==MOTION ? NOTE_FX :
-           knob[SOUND][2]==1 && page==NOTE_FX ? HEAD2 :
-           !knob[SOUND][2] && page==SOUND ? GUITAR : SOUND;   /* 1.23: FRIPP EDIT, then GUITAR */
+  if (edge & (1u << BTN_EDIT)) {                 /* 1.25 b2: HEAD 2 last, on every engine */
+    int e=knob[SOUND][2];
+    page = page==SOUND ? (e ? TIMBRE : GUITAR) :
+           page==GUITAR || page==RING || page==NOTE_FX ? HEAD2 :
+           page==TIMBRE ? (e==4 ? RING : page_available(MOTION,e) ? MOTION : e==1 ? NOTE_FX : HEAD2) :
+           page==MOTION ? (e==1 ? NOTE_FX : HEAD2) : SOUND;   /* from HEAD 2 or any other page: INSTRUMENT */
+  }
   if (edge & (1u << BTN_SEL)){if(page==LFO)vib_on=!vib_on;else page=page==ART?SCALE:ART;}
   if (edge & (1u << BTN_GLO)) page = page==EXT_SIGNAL ? MIDI : page==MIDI ? LEARN : page==LEARN ? BT : page==BT ? LIGHTS : EXT_SIGNAL;   /* 1.25: MIDI LEARN */   /* 1.24: the tape pages moved to SEQ */
   if(edge & (1u<<BTN_ARP)) {
@@ -2642,7 +2759,7 @@ static void app_step(void) {
     if(edge & (1u<<BTN_SEQ)){seq_started=fm1_ms;seq_pending=1;}
     if(seq_pending && fm1_ms-seq_started>=500u){seq_pending=0;post(EV_REVERSE,0,0);}
     if((rel & (1u<<BTN_SEQ)) && seq_pending){seq_pending=0;
-      page=page==SPEED?CHARACTER:page==CHARACTER?CHAR2:page==CHAR2?OFF_TAPE:page==OFF_TAPE?ERASE:SPEED;} }
+      page=page==SPEED?LOOP:page==LOOP?CHARACTER:page==CHARACTER?CHAR2:page==CHAR2?OFF_TAPE:page==OFF_TAPE?ERASE:SPEED;} }
   if(edge & (1u<<BTN_SAVE)) {
     if(naming)save_program(); else start_name(program);
   }
@@ -2679,16 +2796,16 @@ static void app_step(void) {
   for (int k = 0; k < 4; k++) {
     d = fm1_enc_take(ENC_KNOB1 + k);
     if(d && naming) edit_name(k,d);
-    else if(d && learn_on && page!=LEARN && page!=MIDI && page!=BT)learn_pick(page==LEVELS?level_map[k][0]:page,page==LEVELS?level_map[k][1]:k);   /* 1.25 */
+    else if(d && learn_on && page!=LEARN && page!=MIDI && page!=BT){int tp,tk;mirror(page,k,&tp,&tk);learn_pick(tp,tk);}   /* 1.25 */
     else if(d && page==SOUND && !k && knob[SOUND][2]==1)set_control(k,eno_menu[bound(eno_menu_pos(knob[SOUND][0])+d,0,ENO_VOICES-1)]);   /* ENO: K1 walks the voice menu */
-    else if(d) set_control(k,knob[page][k]+d);
+    else if(d) set_control(k,mirror_value(page,k)+d);
   }
   for (int k = 0; k < 27; k++)
     if ((keys ^ key_prev) & (1u << k)) {
       if (keys & (1u << k)) {
         key_notes[k] = scale_note(bound(53 + k + octave * 12, 0, 127));
         key_channels[k]=knob[MIDI][0]?knob[MIDI][0]-1:0;
-        int velocity=knob[LIGHTS][2];
+        int velocity=knob[SOUND][3];             /* 1.25 b2: INSTRUMENT Key Vel, per program */
         if(latch_armed){
           key_latched|=1u<<k;
           int held=latch_find(key_notes[k],key_channels[k]);
@@ -2770,7 +2887,7 @@ WEB_EXPORT("arp") int web_arp(void){return phrase_step | phrase_size<<8 | phrase
 WEB_EXPORT("page") int web_page(void){return page;}
 WEB_EXPORT("idle_preview") void web_idle_preview(void){intro=0;draw();}
 WEB_EXPORT("param") int web_param(unsigned k) {
-  return k < 4 ? knob[page][k] : 0;
+  return k < 4 ? mirror_value(page,k) : 0;   /* 1.25 b2: INSTRUMENT Transp. shows SCALES' */
 }
 WEB_EXPORT("set_param") void web_set_param(unsigned k, int v) {
   if (k < 4)

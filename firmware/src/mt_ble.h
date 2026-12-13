@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * FM-1 central and MIDI packet queues adapted from VIRGO / GRANA. */
 /* 1.25: the remembered Bluetooth controller, Radio AUTO and the LEARN profile: a 28-byte settings record of its own */
-typedef struct { unsigned char ok, rand, autoon, profile, addr[6]; char name[17], pad; } BtMem;
+typedef struct { unsigned char ok, rand, autoon, profile, addr[6]; char name[16]; unsigned char midi_vel, vel_curve; } BtMem;   /* 1.25 b2: KEYS MIDI Vel (0 DYN) and Curve (0 LINEAR, 1 HARD, 2 SOFT) */
 static BtMem btm;
 static int btm_changed;
 static unsigned bt_in_count;                    /* MIDI messages from the controller (the BLE MIDI page) */
@@ -112,7 +112,7 @@ static const char *radio_action(int row) {     /* OCT+ on BLE MIDI -> what happe
         const struct ble_found *d=&bt_found.e[idx[row-1]];
         for (int i=0;i<6;i++) btm.addr[i]=d->addr[i];
         btm.rand=d->addr_rand; btm.ok=1;
-        for (unsigned i=0;i<sizeof btm.name;i++) btm.name[i]=i<BLE_NAME_MAX?d->name[i]:0;
+        for (unsigned i=0;i<sizeof btm.name;i++) btm.name[i]=i+1<sizeof btm.name && i<BLE_NAME_MAX?d->name[i]:0;
         btm_changed=1;
         if (scanning) radio_scan(0,0);
         radio_drop();

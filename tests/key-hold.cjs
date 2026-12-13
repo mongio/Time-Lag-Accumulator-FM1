@@ -45,10 +45,9 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
   w.keys(1);tick();w.keys(0);tick();w.keys(2);tick();w.keys(0);tick();assert.deepEqual(messages(),[144,144]);
   w.keys(1);tick();assert.deepEqual(messages(),[128]);w.keys(0);tick();assert.deepEqual(messages(),[]);
   press(HOME,LONG);assert.deepEqual(messages(),[128]);
-  // KEYS Velocity and Hold time.
-  w.set_param(2,64);w.set_param(3,5);tick();
-  press(HOME,90);w.keys(4);tick();w.keys(0);tick();assert.deepEqual(messages(),[144]);press(HOME,90);assert.deepEqual(messages(),[128]);
-  w.set_param(1,0);w.set_param(2,110);w.set_param(3,10);tick();
+  // 1.25 b2: Hold s is gone, HOME held 1 s; KEYS K3/K4 are MIDI Vel and Curve (the keys' velocity is INSTRUMENT Key Vel).
+  press(HOME,SHORT_OF_LONG);w.keys(4);tick();w.keys(0);tick();assert.deepEqual(messages(),[144,128]);assert.equal(w.page(),0);press(HOME,1);
+  w.set_param(1,0);tick();
   press(HOME,1);assert.equal(w.page(),0);
-  console.log('Keyboard HOLD: 1 s arm, chord and later notes latched, RESTART and RELEASE (GRANA logic), octave change, key held at release, velocity, hold time, short HOME verified.');
+  console.log('Keyboard HOLD: 1 s arm, chord and later notes latched, RESTART and RELEASE (GRANA logic), octave change, key held at release, fixed 1 s hold, short HOME verified.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

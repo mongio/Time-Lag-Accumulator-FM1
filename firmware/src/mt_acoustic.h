@@ -60,7 +60,9 @@ static AUDIO_FAST int board_tick(int excitation,int resonance){
       }
     }
     index++;
-    return DIVK(wet*(resonance+1),24);
+    static const unsigned char reson_q[9]={1,2,3,4,5,20,50,100,180};   /* 1.25 b2: Reson. above 4 opens the soundboard much more (0-4 as before) */
+    int q=reson_q[bound(resonance,0,8)];
+    return q<=5?DIVK(wet*q,24):DIVK(wet*5,24)-DIVK(wet*(q-5),24);   /* above 4 the extra board is in phase with the strings */
 }
 /* 1.20: three dark pads for ambient. TIMBRE a b c d (0-8), slow by design.
  *   ABYSS     a sub-octave under two detuned saws, behind a low-pass that breathes.
