@@ -220,18 +220,18 @@ static void echo_view(void){
   lettering(120,4,mode?"TAPE ECHO":"TAPE ECHO OFF",mode?gold:silver,0);
   uint16_t tape=RGB(150,96,48);
   cv_line(40,28,200,28,tape);cv_line(40,62,200,62,tape);cv_line(40,28,40,62,tape);cv_line(200,28,200,62,tape);
-  unsigned move=fm1_ms/(8+(20-repeat)/2);
+  unsigned move=fm1_ms*(unsigned)(repeat+4)/64;
   for(int x=44+(int)(move%12);x<198;x+=12){cv_rect(x,27,2,2,RGB(210,150,80));cv_rect(238-x,61,2,2,RGB(210,150,80));}
   cv_rect(58,60,10,8,RGB(222,75,66));lettering(63,70,"REC",metal,0);
   for(int h=0;h<3;h++){int x=104+h*36,on=heads>>h&1;
     cv_rect(x-5,60,10,8,on?gold:RGB(70,64,56));char t[2]={(char)('1'+h),0};lettering(x,70,t,on?gold:metal,0);}
   /* the repeats: head h at h*T, again every pass with the feedback */
-  int t=60-2*repeat;
+  int t=60+11*(20-repeat);   /* the tape's slowness: 60 (fast) .. 280 (slow) */
   cv_line(16,124,224,124,RGB(40,46,44));
   for(int h=0;h<3;h++)if(heads>>h&1){
     int amp=34*level/20;
     for(int r=0;r<12 && amp>1;r++){
-      int x=16+(h+1)*t*(r+1)*208/540;if(x>224)break;
+      int x=16+(h+1)*t*(r+1)*208/1680;if(x>224)break;
       cv_rect(x,124-amp,2,amp,r?RGB(190,120,60):gold);
       amp=amp*bound(fb*16,0,320)/256;if(amp>34)amp=34;
     }

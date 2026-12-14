@@ -509,9 +509,9 @@ static void test_125b4(void){
 /* 1.26: TAPE ECHO repeats at T, 2T, 3T; Intensity 20 saturates but stays bounded; saved with the program */
 static void test_126(void){
   for(unsigned i=0;i<sizeof echo;i++)((unsigned char *)&echo)[i]=0;
-  int t=(ECHO_N/3-8)*256*(60-2*10)/60, first=-1, peak=0;
+  int t=65536*20/(60+11*10), first=-1, peak=0;   /* Repeat 10 */
   for(int i=0;i<44100;i++){int y=echo_tick(i<7?20000:0,1,t,0,320);if(first<0 && absolute(y)>2000)first=i;if(absolute(y)>peak)peak=absolute(y);}
-  assert(first>0 && absolute(first-(t>>8)*ECHO_DEC)<4*ECHO_DEC && peak<32767);
+  { int want=(int)((long long)(ECHO_N/3-8)*65536/t); fprintf(stderr,"echo first %d want %d\n",first,want); assert(first>0 && absolute(first-want)<want/20 && peak<32767); }
   for(unsigned i=0;i<sizeof echo;i++)((unsigned char *)&echo)[i]=0;
   peak=0;for(int i=0;i<44100*6;i++){int y=echo_tick(i<44100?sinus((unsigned)i*0x02000000u)*200:0,7,t,20*16,260);if(absolute(y)>peak)peak=absolute(y);}
   fprintf(stderr,"echo runaway peak %d\n",peak);assert(peak<34000);

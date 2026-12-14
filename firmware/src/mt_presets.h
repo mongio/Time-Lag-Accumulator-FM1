@@ -176,7 +176,7 @@ _Static_assert(sizeof(char[PROGRAM_COUNT][NAME_LEN+1])+sizeof(TonePatch)*PROGRAM
 static void capture_echo(EchoPatch *e){unsigned v=(unsigned)knob[ECHO][0]|(unsigned)knob[ECHO][1]<<4|(unsigned)knob[ECHO][2]<<9|(unsigned)knob[ECHO][3]<<14|1u<<23;
   e->b[0]=(unsigned char)v;e->b[1]=(unsigned char)(v>>8);e->b[2]=(unsigned char)(v>>16);}
 static void apply_echo(const EchoPatch *e){unsigned v=e->b[0]|(unsigned)e->b[1]<<8|(unsigned)e->b[2]<<16;
-  if(!(v>>23)){knob[ECHO][0]=0;knob[ECHO][1]=10;knob[ECHO][2]=8;knob[ECHO][3]=10;return;}
+  if(!(v>>23)){knob[ECHO][0]=0;knob[ECHO][1]=10;knob[ECHO][2]=10;knob[ECHO][3]=10;return;}
   knob[ECHO][0]=bound((int)(v&15),0,14);knob[ECHO][1]=bound((int)(v>>4&31),0,20);knob[ECHO][2]=bound((int)(v>>9&31),0,20);knob[ECHO][3]=bound((int)(v>>14&31),0,20);}
 static void capture_aux(AuxPatch *a){a->tone=(signed char)knob[SOUND][1];a->key_vel=(unsigned char)knob[SOUND][3];a->decay=(unsigned char)knob[LOOP][1];a->flags=(unsigned char)(knob[HEAD2][0]?1:0);}
 static void apply_aux(const AuxPatch *a){

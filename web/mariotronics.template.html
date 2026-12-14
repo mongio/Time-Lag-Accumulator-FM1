@@ -68,7 +68,7 @@ function lab8(p,k,v){
   if(p===14&&k)return k===1?v+'%':k===2?(v===50?'Centre':(v<50?'L':'R')+Math.abs(v-50)*2):v+' ms';
   if(p===15&&k)return k===1?(v?'Release':'Restart'):k===2?(v?'Fixed '+v:'Dynamic'):['Soft','Linear','Hard'][v];   /* 1.25 b2 */
   if(p===1&&k===1)return v?(v>0?'+':'')+v:'0';   /* 1.25 b2 Tone */
-  if(p===41)return k===0?['Off','Head 1 pre','Head 2 pre','Head 3 pre','Heads 1+2 pre','Heads 2+3 pre','Heads 1+3 pre','Heads 1+2+3 pre','Head 1 post','Head 2 post','Head 3 post','Heads 1+2 post','Heads 2+3 post','Heads 1+3 post','Heads 1+2+3 post'][v]:k===1?Math.floor((2944/3-8)*(60-2*v)/60*10/63)+' ms':(v/2).toFixed(1);   /* 1.26 TAPE ECHO */
+  if(p===41)return k===0?['Off','Head 1 pre','Head 2 pre','Head 3 pre','Heads 1+2 pre','Heads 2+3 pre','Heads 1+3 pre','Heads 1+2+3 pre','Head 1 post','Head 2 post','Head 3 post','Heads 1+2 post','Heads 2+3 post','Heads 1+3 post','Heads 1+2+3 post'][v]:k===1?Math.floor(973*(60+11*(20-v))/882)+' ms (head 1)':(v/2).toFixed(1);   /* 1.26 b2 TAPE ECHO: Repeat = tape speed */
   if(p===40)return k===0?(v?'Free':'Fixed'):k===1?(v?'-'+(v/2)+' dB a pass':'Off'):k===2?(v/10).toFixed(1)+' s':v+'%';   /* 1.25 b2 LOOP */
   if(p===19&&k)return k===1?v+'%':k===2?v+'%':(v?'Reverse':'Forward');
   if(p===21&&k>=2)return k===2?v+'%':(2+v)+' ms';

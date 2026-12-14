@@ -1,5 +1,10 @@
 # Mariotronics release notes
 
+## 1.26 beta 2 (FM-1_902), test build
+
+* **TAPE ECHO, longer and with real feedback:** Repeat is now the tape's speed, as on the Space Echo: the heads stay put and the tape runs slower or faster, so slow is longer and darker (head 1 from 67 to 312 ms, head 3 up to about 0.9 s) and turning Repeat while the echoes play bends them. Intensity is fed back from the heads' sum: about 4 gives a few repeats, 6 a long tail, past 7 it runs away and saturates. Intensity starts at 5.
+* **PHASER = the PT9 exactly as in V.C.O. Reboot:** mono, run at 22050 Hz like there, Speed 0.06 + 5.9 u² Hz, Depth = Width, and the Mix knob is the PT9's Feedback (the pedal is fully on, as in V.C.O.). Beta 1 had it in stereo, at 44.1 kHz, with a fixed feedback and the Mix.
+
 ## 1.26 beta 1 (FM-1_901), test build: Mario Texture's Time Lag Accumulator
 
 FRIPP's factory programs play sample for sample as before (the echo is off and they use no phaser).
