@@ -483,8 +483,18 @@ static void test_125b3(void){
   knob[NOTE_FX][1]=6;knob[TIMBRE][0]=4;modernize_program();
   switch_engine(0);recall_program(0);reader=writer;
 }
+/* 1.25 b4: SMK-25 transport buttons sent as CCs below the knobs do not move the knob block */
+static void test_125b4(void){
+  int pr=btm.profile;btm.profile=1;learn_on=0;smk_fresh();
+  assert(remote_midi(2,0xB0,20,127));assert(smk_base==0xFF);       /* STOP-like button first */
+  remote_midi(2,0xB0,20,0);
+  remote_midi(2,0xB0,24,50);assert(smk_base==24);                  /* knob 1 */
+  assert(remote_midi(2,0xB0,21,127));assert(smk_base==24);          /* PLAY-like button after */
+  remote_midi(2,0xB0,22,0);assert(smk_base==24);
+  smk_fresh();btm.profile=pr;
+}
 int main(void){
-  web_init();test_navigation();test_safety();test_wifi();test_ext_signal();test_matrix();test_touch();test_b5();test_123();test_123b2();test_124_fripp();test_125();test_125b2();test_125b3();
+  web_init();test_navigation();test_safety();test_wifi();test_ext_signal();test_matrix();test_touch();test_b5();test_123();test_123b2();test_124_fripp();test_125();test_125b2();test_125b3();test_125b4();
   puts("MIDI LEARN, SMK-25 profile; EXT. SIGNAL source, gain, paths and gate; encoder cycles, Wi-Fi gates, quantized pitches, ownership, presets and 90/95% load thresholds passed.");
   return 0;
 }

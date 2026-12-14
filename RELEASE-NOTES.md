@@ -1,5 +1,11 @@
 # Mariotronics release notes
 
+## 1.25 beta 4 (FM-1_898), test build
+
+Only the SMK-25 profile changes; the sound is as in beta 3.
+
+* **SMK-25 PLAY and STOP no longer move the knobs:** the buttons send CCs (127 and 0) a few numbers below the knobs, and in beta 3 the first one pressed became knob 1 and pushed the real knobs out of the profile. Now only a turned knob sets where the knobs start. A button the profile does not know shows its number ("SMK-25 BUTTON CC xx") and changes nothing; it can be learnt (MIDI LEARN, then PLAY on the FM-1).
+
 ## 1.25 beta 3 (FM-1_897), test build
 
 FRIPP's factory programs play sample for sample as in 1.25 beta 2.

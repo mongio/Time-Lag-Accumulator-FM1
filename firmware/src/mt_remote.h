@@ -246,8 +246,14 @@ static int smk_in(unsigned st, unsigned a, unsigned b)   /* 1: the profile took 
     return 1;
   }
   if (hi == 0xB0u && a >= 2u && a < 120u && a != 7u && a != 10u && a != 11u && a != 64u) {
-    if (smk_base == 0xFFu || (a < smk_base && smk_base - a < 16u)) { smk_base = (uint8_t)a; smk_kseen = 0; smk_abs = 0; }
-    if (a < smk_base || a >= smk_base + 16u) return 0;
+    /* 1.25 b4: a button (PLAY, STOP... send 127 and 0) never sets where the knobs start: in b3 STOP, a few CCs
+     * below the knobs, became knob 1 and PLAY knob 2, and the real knobs fell outside the block */
+    int button = b == 0u || b == 127u;
+    if (!button && (smk_base == 0xFFu || (a < smk_base && smk_base - a < 16u))) { smk_base = (uint8_t)a; smk_kseen = 0; smk_abs = 0; }
+    if (smk_base == 0xFFu || a < smk_base || a >= smk_base + 16u) {
+      if (button && b) { char t[24]; msg_text(t, st, a); remote_notice("SMK-25 BUTTON", t); }   /* tell its number */
+      return button;                            /* taken: an unknown button changes nothing */
+    }
     unsigned i = a - smk_base;
     int rel, d = 0;
     /* absolute, or an encoder's steps: the last values all near 0 / 127 or near 64. A knob known absolute (a value
