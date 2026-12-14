@@ -494,6 +494,12 @@ static void test_125b4(void){
   /* 1.25 b5: CC 94 PLAY, CC 93 STOP */
   vbtn_edge=0;if(transport!=STOP){vbtn_edge=0;}
   assert(remote_midi(2,0xB0,93,127));assert(remote_midi(2,0xB0,93,0));assert(smk_base==24);
+  /* 1.25 b6: value 0 alone is a press (Mario's SMK-25); 127 then 0 is one press */
+  { reader=writer; transport=STOP; has_loop=1; vbtn_edge=0;
+    fm1_ms+=2000; remote_midi(2,0xB0,94,0); assert(vbtn_edge & 1u<<BTN_PLAY); vbtn_edge=0;
+    transport=HOLD; fm1_ms+=2000; remote_midi(2,0xB0,93,0); assert(vbtn_edge & 1u<<BTN_PLAY); vbtn_edge=0;
+    fm1_ms+=2000; remote_midi(2,0xB0,93,127); assert(vbtn_edge & 1u<<BTN_PLAY); vbtn_edge=0;
+    fm1_ms+=100; remote_midi(2,0xB0,93,0); assert(!vbtn_edge); transport=STOP; has_loop=0; }
   vbtn_edge=0;
   smk_fresh();btm.profile=pr;
 }

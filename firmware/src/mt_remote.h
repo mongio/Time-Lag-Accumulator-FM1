@@ -247,7 +247,12 @@ static int smk_in(unsigned st, unsigned a, unsigned b)   /* 1: the profile took 
   }
   if (hi == 0xB0u && a >= 91u && a <= 94u) {     /* 1.25 b5: the SMK-25's transport as CCs (seen by Mario: STOP = CC 93),
                                                    the same numbers as its SysEx: 91 <<, 92 >>, 93 STOP, 94 PLAY; REC comes as SysEx */
-    if (b >= 64u) smk_button(a == 94u ? 1u : a == 93u ? 2u : a == 91u ? 4u : 5u);
+    /* 1.25 b6: Mario's SMK-25 sends B0 5E 00 / B0 5D 00 (value 0) for each press. A press is 127, or a 0 that is not
+     * the release of a 127 sent within the last second (a momentary 127/0 button acts once, a 0-only button every time) */
+    static unsigned char tv[4]; static unsigned tt[4];
+    unsigned j = a - 91u, press = b >= 64u || !(tv[j] >= 64u && fm1_ms - tt[j] < 1000u);
+    tv[j] = (unsigned char)b; tt[j] = fm1_ms;
+    if (press) smk_button(a == 94u ? 1u : a == 93u ? 2u : a == 91u ? 4u : 5u);
     return 1;
   }
   if (hi == 0xB0u && a >= 2u && a < 120u && a != 7u && a != 10u && a != 11u && a != 64u) {

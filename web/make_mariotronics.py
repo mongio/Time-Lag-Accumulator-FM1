@@ -3,7 +3,7 @@ import base64
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 root=Path(__file__).resolve().parent.parent
-VER='1.25-b5'                                     # the build's version: file names and the editor's labels (1.25 b5)
+VER='1.25-b6'                                     # the build's version: file names and the editor's labels (1.25 b6)
 VER_NAME=VER.replace('-b',' beta ')
 def embed(path): return base64.b64encode(path.read_bytes()).decode()
 def contents(patterns):
