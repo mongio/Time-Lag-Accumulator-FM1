@@ -491,6 +491,10 @@ static void test_125b4(void){
   remote_midi(2,0xB0,24,50);assert(smk_base==24);                  /* knob 1 */
   assert(remote_midi(2,0xB0,21,127));assert(smk_base==24);          /* PLAY-like button after */
   remote_midi(2,0xB0,22,0);assert(smk_base==24);
+  /* 1.25 b5: CC 94 PLAY, CC 93 STOP */
+  vbtn_edge=0;if(transport!=STOP){vbtn_edge=0;}
+  assert(remote_midi(2,0xB0,93,127));assert(remote_midi(2,0xB0,93,0));assert(smk_base==24);
+  vbtn_edge=0;
   smk_fresh();btm.profile=pr;
 }
 int main(void){

@@ -1,5 +1,9 @@
 # Mariotronics release notes
 
+## 1.25 beta 5 (FM-1_899), test build
+
+* **SMK-25 transport:** PLAY (CC 94) starts the tape, STOP (CC 93) stops it, << and >> (CC 91, 92) the preset before / after; REC as before. Seen on Mario's SMK-25: STOP sends B0 5D.
+
 ## 1.25 beta 4 (FM-1_898), test build
 
 Only the SMK-25 profile changes; the sound is as in beta 3.

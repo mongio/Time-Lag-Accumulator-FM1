@@ -15,7 +15,7 @@
  *   pads bank A  (channel 10, notes 36-43) REC, PLAY, REVERSE, ERASE (held 1 s), HOLD, ARP, ENGINE <, ENGINE >
  *   pads bank B  (notes 44-51) the pages TAPE, INSTRUMENT, PHRASING, PLATE, ENV, LFO, MATRIX, LEVELS
  *   pitch strip  the bend (PHRASING's range; FRIPP: GUITAR's); mod strip CC 1 vibrato; sustain CC 64 the pedal
- *   transport    MMC or the SMK-25 II's SysEx: PLAY / STOP / REC on the tape, << >> the preset before / after */
+ *   transport    MMC, the SMK-25 II's SysEx or its CCs 91-94: PLAY / STOP / REC on the tape, << >> the preset before / after */
 static unsigned vbtn_edge, vbtn_rel;            /* buttons pressed from the pads, taken by app_step */
 static int v_hold;                              /* the HOLD pad: HOME's long press */
 static unsigned smk_erase_t;
@@ -243,6 +243,11 @@ static int smk_in(unsigned st, unsigned a, unsigned b)   /* 1: the profile took 
   unsigned hi = st & 0xF0u;
   if ((st & 15u) == 9u && (hi == 0x90u || hi == 0x80u) && a >= 36u && a <= 51u) {   /* the pads (8, two banks) */
     smk_pad(a - 36u, hi == 0x90u && b);
+    return 1;
+  }
+  if (hi == 0xB0u && a >= 91u && a <= 94u) {     /* 1.25 b5: the SMK-25's transport as CCs (seen by Mario: STOP = CC 93),
+                                                   the same numbers as its SysEx: 91 <<, 92 >>, 93 STOP, 94 PLAY; REC comes as SysEx */
+    if (b >= 64u) smk_button(a == 94u ? 1u : a == 93u ? 2u : a == 91u ? 4u : 5u);
     return 1;
   }
   if (hi == 0xB0u && a >= 2u && a < 120u && a != 7u && a != 10u && a != 11u && a != 64u) {
