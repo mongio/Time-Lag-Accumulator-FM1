@@ -12,7 +12,8 @@
  * told by the values. Profile AUTO acts on a Bluetooth controller whose name has "SMK"; SMK-25 on every input.
  *   keys         notes, as any MIDI
  *   knobs 1-4    the page's four knobs; 5-8 INSTRUMENT level, PLATE Mix, TAPE FDBK, TAPE Send
- *   pads bank A  (channel 10, notes 36-43) REC, PLAY, REVERSE, ERASE (held 1 s), HOLD, ARP, ENGINE <, ENGINE >
+ *   pads bank A  (channel 10, notes 36-43; pads 5-8 then 1-4 on the SMK-25) SUSTAIN latch, EXT. SIGNAL mute (1.26; REC
+ *                and PLAY are on the transport), REVERSE, ERASE (held 1 s), HOLD, ARP, ENGINE <, ENGINE >
  *   pads bank B  (notes 44-51) the pages TAPE, INSTRUMENT, PHRASING, PLATE, ENV, LFO, MATRIX, LEVELS
  *   pitch strip  the bend (PHRASING's range; FRIPP: GUITAR's); mod strip CC 1 vibrato; sustain CC 64 the pedal
  *   transport    MMC, the SMK-25 II's SysEx or its CCs 91-94: PLAY / STOP / REC on the tape, << >> the preset before / after */
@@ -208,10 +209,6 @@ static void smk_knob(unsigned i, int d, unsigned v, int rel)
 }
 static void smk_pad(unsigned n, int down)       /* 0..15 */
 {
-  if (n == 0u) {                                /* REC as the FM-1's button: held 1.2 s ERASE ALL */
-    if (down) vbtn_edge |= 1u << BTN_REC; else vbtn_rel |= 1u << BTN_REC;
-    return;
-  }
   if (n == 3u) {                                /* ERASE: held 1 s */
     if (down) { smk_erase_t = fm1_ms | 1u; remote_notice("ERASE", "HOLD THE PAD 1 S"); }
     else smk_erase_t = 0;
@@ -219,7 +216,10 @@ static void smk_pad(unsigned n, int down)       /* 0..15 */
   }
   if (!down) return;
   switch (n) {
-  case 1: vbtn_edge |= 1u << BTN_PLAY; remote_notice("TAPE", transport == STOP ? "PLAY" : "STOP"); break;
+  /* 1.26: REC and PLAY are the SMK-25's own transport buttons now. Pad 5 (bottom left) latches the piano's
+   * sustain (as CC 64 held down), pad 6 mutes and unmutes the external signal (EXT. SIGNAL) */
+  case 0: pedal_cc = !pedal_cc; remote_notice("SUSTAIN", pedal_cc ? "ON" : "OFF"); break;
+  case 1: ext_mute = !ext_mute; remote_notice("EXT. SIGNAL", ext_mute ? "MUTED" : "ON"); break;
   case 2: post(EV_REVERSE, 0, 0); remote_notice("TAPE", "REVERSE"); break;
   case 4: v_hold = 1; break;
   case 5:

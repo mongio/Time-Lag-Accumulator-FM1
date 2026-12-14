@@ -66,7 +66,7 @@ static int restore_backup(void) {
   for(int i=0;i<PROGRAM_COUNT;i++){
     for(int j=0;j<=NAME_LEN;j++)names_saved[i][j]=transfer_bank.names[i][j];
     tone_bank[i]=transfer_bank.tones[i];
-    extra_bank[i]=transfer_bank.extras[i];aux_bank[i]=transfer_bank.aux[i];
+    extra_bank[i]=transfer_bank.extras[i];aux_bank[i]=transfer_bank.aux[i];echo_bank[i]=no_echo;   /* 1.26: a backup carries no echo yet */
   }
   bank_sector=target;bank_generation=generation;recall_program(program);
   for(unsigned i=0;i<sizeof transfer_bank/2;i++)tape[i]=0;

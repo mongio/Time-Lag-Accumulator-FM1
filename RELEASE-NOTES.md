@@ -1,5 +1,16 @@
 # Mariotronics release notes
 
+## 1.26 beta 1 (FM-1_901), test build: Mario Texture's Time Lag Accumulator
+
+FRIPP's factory programs play sample for sample as before (the echo is off and they use no phaser).
+
+* **New name:** Mario Texture's (small) / TIME LAG ACCUMULATOR (large), on the start-up screen, the system page, the editor and the Bluetooth name ("Time Lag"). File and repository names stay as they are for now.
+* **New start-up animation**, drawn by the code (the old picture is gone, 13 KB freed): Terry Riley's two machines, the tape from the RECORD head to the PLAY head and the wire back; each pass lays one more wave on the tape and the trace above it thickens. Amber and copper.
+* **TAPE ECHO** (FX, after ENSEMBLE, before PLATE), after the Roland Space Echo and the Davoli echoes: a loop of tape (8 bit at 6300 Hz, dark and grainy like the real ones), three playback heads at T, 2T, 3T. Mode: the heads (1, 2, 3, 12, 23, 13, 123) PRE (on the instrument, recorded by the looper) or POST (before the plate); Repeat rate (head 1 from about 150 to 50 ms); Intensity (past 8 it runs away and saturates, as on the RE-201); Level. Knobs 0-10 in half steps. Saved with each program. The looper keeps its 8 seconds: the memory came from the scope (now 8 bit) and what was free.
+* **Phaser = the Ibanez PT9 of V.C.O. Reboot:** eight all-pass stages around 520 Hz, up to three octaves each way, soft-clipped feedback, now in stereo.
+* **SMK-25 pads 5 and 6** (bottom row, left): SUSTAIN (latched, like holding the pedal) and EXT. SIGNAL mute. REC and PLAY are on the SMK's own transport buttons.
+* Preset backups made with the editor do not carry the echo yet (it starts off after a restore).
+
 ## 1.25 beta 6 (FM-1_900), test build
 
 * **SMK-25 PLAY and STOP:** Mario's SMK-25 sends value 0 (B0 5E 00, B0 5D 00) for each press; beta 5 waited for 127. Now a 0 counts as a press too, unless it is the release of a 127 just sent.

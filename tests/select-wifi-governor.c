@@ -387,8 +387,11 @@ static void test_125(void){
   for(int r=0;r<4;r++)midi_input(0,0xB0,22,1);                                      /* an encoder: steps */
   assert(knob[PLATE][1]>0);
   /* pads */
-  vbtn_edge=vbtn_rel=0;midi_input(0,0x99,37,100);assert(vbtn_edge & 1u<<BTN_PLAY);midi_input(0,0x89,37,0);
-  vbtn_edge=0;midi_input(0,0x99,36,100);assert(vbtn_edge & 1u<<BTN_REC);midi_input(0,0x89,36,0);assert(vbtn_rel & 1u<<BTN_REC);
+  /* 1.26: pad 5 latches the sustain, pad 6 mutes the external signal; no transport on the pads */
+  vbtn_edge=vbtn_rel=0;pedal_cc=0;ext_mute=0;
+  midi_input(0,0x99,36,100);midi_input(0,0x89,36,0);assert(!vbtn_edge && !vbtn_rel && pedal_cc);
+  midi_input(0,0x99,36,100);assert(!pedal_cc);
+  midi_input(0,0x99,37,100);assert(!vbtn_edge && ext_mute);midi_input(0,0x99,37,100);assert(!ext_mute);
   vbtn_edge=vbtn_rel=0;
   midi_input(0,0x99,44,100);assert(page==HOME);
   midi_input(0,0x99,51,100);assert(page==LEVELS);
@@ -503,8 +506,24 @@ static void test_125b4(void){
   vbtn_edge=0;
   smk_fresh();btm.profile=pr;
 }
+/* 1.26: TAPE ECHO repeats at T, 2T, 3T; Intensity 20 saturates but stays bounded; saved with the program */
+static void test_126(void){
+  for(unsigned i=0;i<sizeof echo;i++)((unsigned char *)&echo)[i]=0;
+  int t=(ECHO_N/3-8)*256*(60-2*10)/60, first=-1, peak=0;
+  for(int i=0;i<44100;i++){int y=echo_tick(i<7?20000:0,1,t,0,320);if(first<0 && absolute(y)>2000)first=i;if(absolute(y)>peak)peak=absolute(y);}
+  assert(first>0 && absolute(first-(t>>8)*ECHO_DEC)<4*ECHO_DEC && peak<32767);
+  for(unsigned i=0;i<sizeof echo;i++)((unsigned char *)&echo)[i]=0;
+  peak=0;for(int i=0;i<44100*6;i++){int y=echo_tick(i<44100?sinus((unsigned)i*0x02000000u)*200:0,7,t,20*16,260);if(absolute(y)>peak)peak=absolute(y);}
+  fprintf(stderr,"echo runaway peak %d\n",peak);assert(peak<34000);
+  /* saved and recalled */
+  knob[ECHO][0]=11;knob[ECHO][1]=13;knob[ECHO][2]=17;knob[ECHO][3]=6;
+  EchoPatch e;capture_echo(&e);knob[ECHO][0]=0;knob[ECHO][1]=0;apply_echo(&e);
+  assert(knob[ECHO][0]==11 && knob[ECHO][1]==13 && knob[ECHO][2]==17 && knob[ECHO][3]==6);
+  apply_echo(&no_echo);assert(knob[ECHO][0]==0 && knob[ECHO][1]==10);
+  { char tx[16];page=ECHO;knob[ECHO][0]=14;assert(!strcmp(value_text(0,tx),"123 POST"));knob[ECHO][2]=7;assert(!strcmp(value_text(2,tx),"3.5"));knob[ECHO][0]=0;page=HOME; }
+}
 int main(void){
-  web_init();test_navigation();test_safety();test_wifi();test_ext_signal();test_matrix();test_touch();test_b5();test_123();test_123b2();test_124_fripp();test_125();test_125b2();test_125b3();test_125b4();
+  web_init();test_navigation();test_safety();test_wifi();test_ext_signal();test_matrix();test_touch();test_b5();test_123();test_123b2();test_124_fripp();test_125();test_125b2();test_125b3();test_125b4();test_126();
   puts("MIDI LEARN, SMK-25 profile; EXT. SIGNAL source, gain, paths and gate; encoder cycles, Wi-Fi gates, quantized pitches, ownership, presets and 90/95% load thresholds passed.");
   return 0;
 }

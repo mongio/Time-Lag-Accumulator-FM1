@@ -7,7 +7,7 @@ static int btm_changed;
 static unsigned bt_in_count, bt_last;           /* MIDI messages from the controller and the last one (the BLE MIDI page) */
 static int name_has_smk(const char *n){for(;n[0] && n[1] && n[2];n++)if((n[0]|32)=='s' && (n[1]|32)=='m' && (n[2]|32)=='k')return 1;return 0;}
 #if !defined(GRANA_WEB) && !defined(DINGHY_HOST)
-#define BLE_DEVICE_NAME "Mariotronics"
+#define BLE_DEVICE_NAME "Time Lag"
 #define FELUCCA_BLE_CENTRAL 1
 #define RING_PUBLISH_BT() __asm__ volatile("" ::: "memory")
 static struct { uint8_t flat; } dualcfg;

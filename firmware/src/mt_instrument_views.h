@@ -194,7 +194,7 @@ static void lfo2_view(void){
 }
 /* ENSEMBLE: the moving delay taps, or the phaser's notches, drawn as they sweep. */
 static void modfx_view(void){
-  static const char *const titles[]={"ENSEMBLE OFF","STRING ENSEMBLE","CHORUS","PHASER","FLANGER"};
+  static const char *const titles[]={"ENSEMBLE OFF","STRING ENSEMBLE","CHORUS","PHASER PT9","FLANGER"};
   int post=knob[MODFX][0]>4,type=post?knob[MODFX][0]-4:knob[MODFX][0],depth=knob[MODFX][2];
   lettering(120,4,titles[type],type?gold:silver,0);
   unsigned ph=modfx.phase;
@@ -210,6 +210,33 @@ static void modfx_view(void){
   }
   if(!type)lettering(120,64,"TURN K1 TO CHOOSE",metal,0);
   lettering(120,120,!type?"OFF":post?"POST  /  AFTER THE TAPE":"PRE  /  BEFORE THE TAPE",silver,0);
+}
+/* 1.26 TAPE ECHO: the loop of tape with its record head and three playback heads (lit when used), and below,
+   where the repeats fall in time and how they fade with Intensity. */
+static void echo_view(void){
+  int m=knob[ECHO][0],post=m>7,mode=post?m-7:m,repeat=knob[ECHO][1],fb=knob[ECHO][2],level=knob[ECHO][3];
+  static const unsigned char masks[8]={0,1,2,4,3,6,5,7};
+  int heads=masks[mode];
+  lettering(120,4,mode?"TAPE ECHO":"TAPE ECHO OFF",mode?gold:silver,0);
+  uint16_t tape=RGB(150,96,48);
+  cv_line(40,28,200,28,tape);cv_line(40,62,200,62,tape);cv_line(40,28,40,62,tape);cv_line(200,28,200,62,tape);
+  unsigned move=fm1_ms/(8+(20-repeat)/2);
+  for(int x=44+(int)(move%12);x<198;x+=12){cv_rect(x,27,2,2,RGB(210,150,80));cv_rect(238-x,61,2,2,RGB(210,150,80));}
+  cv_rect(58,60,10,8,RGB(222,75,66));lettering(63,70,"REC",metal,0);
+  for(int h=0;h<3;h++){int x=104+h*36,on=heads>>h&1;
+    cv_rect(x-5,60,10,8,on?gold:RGB(70,64,56));char t[2]={(char)('1'+h),0};lettering(x,70,t,on?gold:metal,0);}
+  /* the repeats: head h at h*T, again every pass with the feedback */
+  int t=60-2*repeat;
+  cv_line(16,124,224,124,RGB(40,46,44));
+  for(int h=0;h<3;h++)if(heads>>h&1){
+    int amp=34*level/20;
+    for(int r=0;r<12 && amp>1;r++){
+      int x=16+(h+1)*t*(r+1)*208/540;if(x>224)break;
+      cv_rect(x,124-amp,2,amp,r?RGB(190,120,60):gold);
+      amp=amp*bound(fb*16,0,320)/256;if(amp>34)amp=34;
+    }
+  }
+  lettering(120,130,!mode?"TURN K1 TO CHOOSE THE HEADS":post?"POST  /  BEFORE THE PLATE":"PRE  /  BEFORE THE TAPE",silver,0);
 }
 /* RING MOD (STOCKHAUSEN): carrier, modulator and their product. */
 static void ring_view(void){
