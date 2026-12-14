@@ -23,7 +23,7 @@
 #include "mt_art.h"
 #include "platform.c"
 #include "mt_ble.h"
-#define MT_BUILD "1.26 b2"   /* shown at start-up and on the MIDI page */
+#define MT_BUILD "1.26"   /* shown at start-up and on the MIDI page */
 #include "mt_title.h"                      /* 1.26: Mario Texture's Time Lag Accumulator */
 #include "mt_piano.h"
 #include "mt_eno_bank.h"
@@ -40,7 +40,7 @@
 static int16_t tape[CAPACITY] POOLMEM;
 enum { STOP, RECORD, DUB, HOLD };
 enum { SINGING = 4, HOLLOW = 5, PIANO = 6, BRIGHT, GLASS_BELL, TAPE_CHOIR, SAMPLED, BOWED, ORGAN, REED, REED_ORGAN, HARMONIUM, BEATING, SUB_DRONE, VEIL, FIFTH, EVENING, DUSK, TIDAL, ABYSS, NOCTURNE, UMBRA, AIR,
-       SOPRANO, ROCKSICHORD, PULSE, TANPURA };   /* 1.25 b2: RILEY voices 5-8, after AIR so the older ranges stay as they are */
+       SOPRANO, ROCKSICHORD, PULSE, TANPURA, SOUNDMAKER };   /* 1.26 b3: the Farfisa Soundmaker's string machine (RILEY 9) */   /* 1.25 b2: RILEY voices 5-8, after AIR so the older ranges stay as they are */
 /* 1.22: SAMPLED (ENO) plays the sample bank loaded from the editor, PIANO the firmware's recordings */
 #define ENO_KIND(k) (((k)>=PIANO && (k)<=BOWED) || ((k)>=EVENING && (k)<=UMBRA))
 #define MOTION_KIND(k) ((k)>=PIANO && (k)<=BOWED)   /* 1.22 b5: MOTION is body or shimmer, never a tremolo */
@@ -73,7 +73,7 @@ static int mirror_value(int p,int k){int tp,tk;mirror(p,k,&tp,&tk);return knob[t
 static void levels_sync(void){for(int k=0;k<4;k++)knob[LEVELS][k]=knob[level_map[k][0]][level_map[k][1]];knob[LOOP][2]=knob[HOME][0];knob[LOOP][3]=knob[HOME][1];}
 static int fripp_drive=55;                        /* 1.25 b2: FRIPP's pickup drive, kept in each program (INSTRUMENT K2 is now Tone) */
 static const char *const air_voices[]={"FIELD","TAM-TAM","BELLS","STUDIE II","WOOD"};   /* 1.23 b2: STOCKHAUSEN */
-static const char *const riley_voices[]={"ORGAN","REED","REED ORG","HARMON.","SOPRANO","ROCKSI.","PULSE","TANPURA"};   /* 1.25 b2: four more */
+static const char *const riley_voices[]={"ORGAN","REED","REED ORG","HARMON.","SOPRANO","ROCKSI.","PULSE","TANPURA","STRINGS"};   /* 1.26 b3: the Soundmaker */   /* 1.25 b2: four more */
 static const char *const ambient_voices[]={"PIANO","PIANO","GLASS","CHOIR","SAMPLED","BOW GL.","E.GLASS","D.CHOIR","T.HAZE","ABYSS","NOCTURNE","UMBRA"};
 /* 1.20: the ENO voice menu. Stored numbers stay as they were (presets keep their voice); 1 was
    Bright Piano and now plays the Piano. 9-11 are the dark pads. */
@@ -104,7 +104,7 @@ static const char *const timbre_labels[][4]={
   {"Tone","Body","Octave","Sympath."},{"Bow","Glass","Octave","Sympath."},{"4 FT","2 2/3 FT","Perc","Leslie"},{"Edge","Breath","Perc","Leslie"},
   {"4 FT","Mixture","Perc","Leslie"},{"Bellows","Air","Perc","Leslie"},{"Beat","Color","Sub","Drift"},{"Beat","Color","Sub","Drift"},
   {"Beat","Color","Sub","Drift"},{"Beat","Color","Sub","Drift"},{"Beat","Color","Drift","Shape"},{"Vowel","Blend","Drift","Air"},{"Noise","Tone","Swell","Drift"},{"Sub","Dark","Drift","Swell"},{"Spread","Tone","Motion","Air"},{"Hollow","Tone","Breath","Rumble"},{"Tune","Inertia","Material","Ring"},
-  {"Bright","Air","Growl","Vibrato"},{"Bright","Decay","Buzz","Chorus"},{"Hard","Decay","Octave","Wood"},{"Jivari","Decay","Fifth","Shimmer"}};   /* 1.25 b2 RILEY */
+  {"Bright","Air","Growl","Vibrato"},{"Bright","Decay","Buzz","Chorus"},{"Hard","Decay","Octave","Wood"},{"Jivari","Decay","Fifth","Shimmer"},{"8 Ft","4 Ft","Bright","Ensemble"}};   /* 1.25 b2 RILEY */
 static inline __attribute__((always_inline)) int voice_kind_now(void) { if(knob[SOUND][2]==4)return AIR;if(knob[SOUND][2]==1){int v=knob[SOUND][0];if(v>=9)return ABYSS+v-9;if(v>=6)return EVENING+v-6;if(v==1)return PIANO;}if(!knob[SOUND][2])return knob[SOUND][0]==1||knob[SOUND][0]==3?HOLLOW:SINGING;   /* 1.24: REVERSE and BITE sing, DRY is hollow */
   if(knob[SOUND][2]==2 && knob[SOUND][0]>=4)return SOPRANO+knob[SOUND][0]-4;   /* 1.25 b2 */
   return (knob[SOUND][2]==3 ? BEATING : knob[SOUND][2]==2 ? ORGAN : PIANO) + knob[SOUND][0]; }
@@ -114,7 +114,7 @@ static int voice_kind(void) { return voice_kind_now(); }
 static const unsigned short arp_slow100[12] AUDIO_TABLE = {250,200,150,125,100,75,50,33,25,20,10,5};
 static inline __attribute__((always_inline)) int arp_hz100(int v){return v>=3?v*100:arp_slow100[v<-9?11:2-v];}
 /* Voices whose third and fourth TIMBRE knobs are new in Lab 8 (stored in the Lab record). */
-static inline __attribute__((always_inline)) int new_timbre_kind(int k){return (k>=GLASS_BELL && k<=FIFTH) || k>=SOPRANO;}   /* 1.25 b2: the new RILEY voices too */
+static inline __attribute__((always_inline)) int new_timbre_kind(int k){return (k>=GLASS_BELL && k<=FIFTH) || (k>=SOPRANO && k<=TANPURA);}   /* 1.26 b3: not the Soundmaker (its four are all live) */   /* 1.25 b2: the new RILEY voices too */
 static int page, octave;
 static volatile int vib_on = 1;
 static volatile int midi_bend, midi_wheel;      /* 1.23: pitch bend and mod wheel, every engine */
@@ -293,7 +293,9 @@ static void forget_note(int note) {
       break;
     }
 }
+static void sm_key(int note,int on);
 static void note_on(int note, int vel) {
+  if(voice_kind()==SOUNDMAKER){sm_key(note,1);(void)vel;return;}   /* 1.26 b3: the divider plays every key */
   if (knob[ART][0]) {
     forget_note(note);
     held_notes[held_size++] = note;
@@ -320,6 +322,7 @@ static void note_on(int note, int vel) {
   strike(slot, note, vel, voice_kind());
 }
 static void note_off(int note) {
+  if(voice_kind()==SOUNDMAKER){sm_key(note,0);return;}
   if (knob[ART][0]) {
     if (!held_counts[note] || --held_counts[note]) return;
     forget_note(note);
@@ -719,6 +722,81 @@ static AUDIO_FAST int riley_voice(String *s){
   int kd=pluck_kd[b]/3+1;if(!s->gate)kd+=10;
   x->perc-=(x->perc>>20)*kd+(x->perc>>16);if(x->perc<0)x->perc=0;
   return DIVK(wave*s->strength,1024);
+}
+/* 1.26 b3 STRINGS (RILEY 9): the string machine of the Farfisa Soundmaker, as in V.C.O. Reboot (strings.inc), at 22050 Hz.
+ * Twelve top-octave counters divide one 2 MHz clock; every key takes its phase from its counter, so octaves stay locked
+ * and nothing depends on the order of the keys (up to 12 keys at once: a divider, not four voices). Each key: a
+ * band-limited saw at 8 ft and at 4 ft, a slow attack and release (ENV A and R: 0.007 + 1.15 u^3 s and 0.008 + 1.8 u^2 s).
+ * The sum goes through a low-pass (Bright), the TDA1022 ensemble (a 512-stage line clocked at 62.5 kHz +-8.8 kHz at 0.6 Hz
+ * and +-3.7 kHz at 6 Hz, three taps 120 degrees apart, four low-passes) and the PA876's brilliance filter near 3 kHz.
+ * TIMBRE: 8 Ft, 4 Ft, Bright, Ensemble (4 = as the Soundmaker leaves the factory). Its memory is the pianos' (unused here). */
+enum { SM_MAX = 12 };
+typedef struct { uint8_t note, gate; uint16_t spare; int level; } SmContact;
+typedef struct {
+  uint32_t tos[12], rem; SmContact c[SM_MAX]; int count;
+  int16_t line[512]; unsigned w, slow, fast; int tap[3];
+  int lp, f[4], z1, z2, pin, y0, y1, odd, on;
+} SoundMaker;
+_Static_assert(sizeof(SoundMaker)<=sizeof piano_strings,"the Soundmaker lives in the pianos' memory");
+#define SM ((SoundMaker *)(void *)piano_strings)
+static const unsigned short sm_div[12]={478,451,426,402,379,358,338,319,301,284,268,253};
+static const unsigned short sm_k[12]={17549,18600,19692,20867,22134,23432,24818,26297,27869,29537,31301,33157};   /* 2^32/(512 div) */
+static const unsigned sm_inc[12]={1591781,1687076,1786083,1892715,2007576,2125339,2251099,2385177,2527812,2679125,2839073,3007397};
+static inline __attribute__((always_inline)) void sm_start(void){__builtin_memset(SM,0,sizeof(SoundMaker));for(int j=0;j<4;j++)if(strings[j].kind==PIANO || strings[j].kind==BRIGHT || strings[j].kind==SAMPLED)strings[j].active=0;SM->on=1;}
+static void sm_key(int note,int on){
+  SoundMaker *m=SM;if(!m->on)sm_start();
+  for(int i=0;i<m->count;i++)if(m->c[i].note==note){m->c[i].gate=(uint8_t)on;return;}
+  if(!on)return;
+  if(m->count<SM_MAX){m->c[m->count].note=(uint8_t)note;m->c[m->count].gate=1;m->c[m->count].level=0;m->count++;return;}
+  for(int i=0;i<SM_MAX;i++)if(!m->c[i].gate){m->c[i].note=(uint8_t)note;m->c[i].gate=1;m->c[i].level=0;return;}   /* all held: no more keys */
+}
+static inline __attribute__((always_inline)) int sm_saw(unsigned p32,unsigned d32){   /* 2p-1 minus the polyBLEP, Q15 */
+  int p=(int)(p32>>16),d=(int)(d32>>16),v=2*p-65536;
+  if(d<1)d=1;
+  if(p<d){int t=p*32768/d;v-=(2*t-((t*t)>>15)-32768)*2;}
+  else if(p>65536-d){int t=(p-65536)*32768/d;v-=(((t*t)>>15)+2*t+32768)*2;}
+  return v>>1;
+}
+static AUDIO_FAST int sm_tick(int atk_q24,int rel_q24,int u8,int u4,int bright_q8,int mix_q8,int a_q14,int g_q14,int k_q14){
+  SoundMaker *m=SM;
+  m->odd^=1;
+  if(m->odd){m->pin=0;return m->y0+DIVK((m->y1-m->y0),2);}
+  /* the clock */
+  m->rem+=2000000u;unsigned adv=m->rem/22050u;m->rem-=adv*22050u;
+  for(int j=0;j<12;j++){m->tos[j]+=adv;if(m->tos[j]>=sm_div[j]*512u)m->tos[j]-=sm_div[j]*512u;}
+  int sum=0;
+  for(int i=0;i<m->count;){
+    SmContact *c=&m->c[i];
+    int held=c->gate || pedal, target=held?1<<24:0;
+    c->level+=(int)(((long long)(target-c->level)*(held?atk_q24:rel_q24))>>24);
+    if(!held && c->level<2517){*c=m->c[--m->count];continue;}
+    int n=c->note,pc=n%12,oct=n/12;
+    unsigned p=(m->tos[pc]*sm_k[pc])<<oct,d=sm_inc[pc]<<oct;
+    if(oct<10 && d<2061584302u){                   /* below 0.48 of the rate */
+      int v=sm_saw(p,d)*u8;
+      if(d<1030792151u)v+=sm_saw(p<<1,d<<1)*u4;   /* the 4 ft, below 0.24 */
+      sum+=(int)(((long long)v*(c->level>>8))>>24);   /* Q15 x Q8 x level */
+    }
+    i++;
+  }
+  /* the strings' low-pass, then the TDA1022 */
+  m->lp+=DIVK((sum-m->lp)*bright_q8,256);
+  m->slow+=116878u;m->fast+=1168783u;              /* 0.6 Hz and 6 Hz at 22050 */
+  if(!(m->w&7))for(int j=0;j<3;j++){unsigned ph=(unsigned)j*0x55555555u;
+    int clock=62500+8800*sinus(m->slow+ph)/127+3700*sinus(m->fast+ph)/127;
+    m->tap[j]=(int)(256u*22050u*256u/(unsigned)clock);}   /* delay in samples, Q8 */
+  m->line[m->w&511]=(int16_t)bound(DIVK(m->lp*22,100),-32767,32767);
+  int wet=0;
+  for(int j=0;j<3;j++){int dq=m->tap[j];unsigned at=m->w-(unsigned)(dq>>8);int a=m->line[at&511],b=m->line[(at-1)&511];wet+=a+((b-a)*(dq&255)>>8);}
+  m->w++;
+  for(int j=0;j<4;j++){m->f[j]+=DIVK((wet-m->f[j])*205,256);wet=m->f[j];}   /* 0.80 */
+  int sig=DIVK(DIVK(m->lp*56,100)*(256-mix_q8)+wet*mix_q8,256);
+  /* the PA876 brilliance: a state-variable low-pass near 3 kHz whose Q follows Bright */
+  int v1=(int)(((long long)a_q14*(m->z1+(int)(((long long)g_q14*(sig-m->z2))>>14)))>>14);
+  int v2=m->z2+(int)(((long long)g_q14*v1)>>14);
+  m->z1=bound(2*v1-m->z1,-400000,400000);m->z2=bound(2*v2-m->z2,-400000,400000);(void)k_q14;
+  m->y0=m->y1;m->y1=bound(DIVK(v2,3),-32767,32767);   /* 12 keys peak about -2 dBFS */
+  return m->y1;
 }
 static AUDIO_FAST int string_tick(String *s) {
   if (!s->active)
@@ -1265,9 +1343,20 @@ static AUDIO_FAST void audio_loop(int32_t *out, uint32_t n, AudioBlock *b) {
   static int itone_lp;
   int send_level=knob[HOME][2], return_level=knob[HOME][3], resonance=knob[TIMBRE][3];
   const int16_t *ext=b->ext; int ext_route=b->ext_route, ext_tape=ext && (ext_route<2 || ext_route==4), ext_g=b->ext_g0<<8, ext_step=n?((b->ext_g1-b->ext_g0)<<8)/(int)n:0;
+  /* 1.26 b3 STRINGS: the Soundmaker's knobs, once a block */
+  int sm=shape==SOUNDMAKER,sm_atk=0,sm_rel=0,sm_u8=0,sm_u4=0,sm_br=0,sm_mix=0,sm_a=0,sm_g=5128;
+  if(sm){
+    if(!SM->on)sm_start();
+    int A=knob[ENV][0],R=knob[ENV][3],ta=6800+115*A*A*A/100,tr=8000+180*R*R;
+    sm_atk=16777216/(1+ta*441/20000);sm_rel=16777216/(1+tr*441/20000);
+    int a=knob[TIMBRE][0],b4=knob[TIMBRE][1],c=knob[TIMBRE][2],d=knob[TIMBRE][3],u=77+22*c;   /* Bright 0.30 .. 1.0, 4 = 0.65 */
+    sm_u8=a*43>256?256:a*43;sm_u4=b4*23;sm_br=18+(205*u>>8);sm_mix=d>=4?256:d*64;
+    int k=32440-23265*u/256,gk=(sm_g*(sm_g+k))>>14;sm_a=(16384<<14)/(16384+gk);
+  }else if(SM->on)SM->on=0;
   for (unsigned i = 0; i < n; i++) {
     if(phrase_enabled)phrase_tick();
     int dry=0, bridge=0;
+    if(sm)dry=sm_tick(sm_atk,sm_rel,sm_u8,sm_u4,sm_br,sm_mix,sm_a,sm_g,0);
     for(int j=0;j<4;j++){
       String *sj=&strings[j];
       int voice=string_tick(sj);
@@ -1298,7 +1387,7 @@ static AUDIO_FAST void audio_loop(int32_t *out, uint32_t n, AudioBlock *b) {
     if(b->trem_depth){trem_phase+=(unsigned)b->trem_inc;dry=dry*(256-DIVK(b->trem_depth*(127+sinus(trem_phase)),16))>>8;}   /* 1.22 TOUCH */
     if(engine_gain!=256)dry=DIVK(dry*engine_gain,256);   /* 1.23: engine level (FRIPP 256) */
     /* IIR stages can retain a small DC residue after the voice has ended. */
-    if(ext_tape || body || strings[0].active || strings[1].active || strings[2].active || strings[3].active)
+    if(ext_tape || body || (sm && SM->count) || strings[0].active || strings[1].active || strings[2].active || strings[3].active)
       silent_input=0;
     else if(silent_input<1024) silent_input++;
     else dry=0;
@@ -2430,6 +2519,7 @@ static void apply_events(void) {
     for (int j = 0; j < 128; j++) held_counts[j] = 0;
     for (int j = 0; j < 4; j++)
       strings[j].gate = 0;
+    if(SM->on)for(int j=0;j<SM->count;j++)SM->c[j].gate=0;   /* 1.26 b3 STRINGS */
     if (panic) {wifi_note=-1;wifi_gate_previous=0;pedal_cc=0;reader=writer;phrase_size=0;for(int i=0;i<128;i++)phrase_count[i]=0;}
     panic = 0;
   }
@@ -2769,7 +2859,7 @@ static int knob_hi(int p,int k){
   int e=knob[SOUND][2];
   {int tp,tk;if(mirror(p,k,&tp,&tk))return knob_hi(tp,tk);}
   if(p==ARP && !k && e)return 4;
-  if(p==SOUND && !k)return e==1?ENO_VOICES-1:e==4?4:e==2?7:e?3:4;   /* 1.25 b2: eight RILEY voices */   /* 1.24: five FRIPP voices */   /* 1.23 b2: five STOCKHAUSEN voices */
+  if(p==SOUND && !k)return e==1?ENO_VOICES-1:e==4?4:e==2?8:e?3:4;   /* 1.26 b3: nine RILEY voices */   /* 1.25 b2: eight RILEY voices */   /* 1.24: five FRIPP voices */   /* 1.23 b2: five STOCKHAUSEN voices */
   if(p==ART && k>=2 && e)return k==2?12:1;
   if(p==MATRIX)return k==0?MT_SLOTS-1:k==1?3:k==2?MT_COUNT-1:63;
   if(p==MLFO && k<2)return 15;

@@ -522,8 +522,20 @@ static void test_126(void){
   apply_echo(&no_echo);assert(knob[ECHO][0]==0 && knob[ECHO][1]==10);
   { char tx[16];page=ECHO;knob[ECHO][0]=14;assert(!strcmp(value_text(0,tx),"123 POST"));knob[ECHO][2]=7;assert(!strcmp(value_text(2,tx),"3.5"));knob[ECHO][0]=0;page=HOME; }
 }
+/* 1.26 b3: STRINGS (the Soundmaker): every key on the divider, octaves locked, release frees the contacts */
+static void test_126b3(void){
+  switch_engine(2);page=SOUND;set_control(0,8);assert(voice_kind()==SOUNDMAKER);
+  int lo=48,hi=60;note_on(lo,100);note_on(hi,100);note_on(64,100);note_on(67,100);note_on(71,100);
+  assert(SM->count==5);
+  /* octave lock: the C an octave up has exactly twice the phase of the low C */
+  unsigned p1=(SM->tos[0]*sm_k[0])<<(lo/12),p2=(SM->tos[0]*sm_k[0])<<(hi/12);assert(p2==p1<<1);
+  note_off(lo);note_off(hi);note_off(64);note_off(67);note_off(71);
+  static int32_t buf[512];for(int k=0;k<400 && SM->count;k++)app_audio(buf,256);
+  assert(SM->count==0);
+  set_control(0,0);switch_engine(0);recall_program(0);
+}
 int main(void){
-  web_init();test_navigation();test_safety();test_wifi();test_ext_signal();test_matrix();test_touch();test_b5();test_123();test_123b2();test_124_fripp();test_125();test_125b2();test_125b3();test_125b4();test_126();
+  web_init();test_navigation();test_safety();test_wifi();test_ext_signal();test_matrix();test_touch();test_b5();test_123();test_123b2();test_124_fripp();test_125();test_125b2();test_125b3();test_125b4();test_126();test_126b3();
   puts("MIDI LEARN, SMK-25 profile; EXT. SIGNAL source, gain, paths and gate; encoder cycles, Wi-Fi gates, quantized pitches, ownership, presets and 90/95% load thresholds passed.");
   return 0;
 }

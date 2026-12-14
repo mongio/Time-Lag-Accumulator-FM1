@@ -1,5 +1,12 @@
 # Mariotronics release notes
 
+## 1.26 (FM-1_903): Mario Texture's Time Lag Accumulator
+
+After the test builds 1.26 beta 1 and 2 (and Mariotronics 1.25 beta 1 to 6, which were never published: their notes are below). FRIPP's factory programs play sample for sample as in 1.24.
+
+* **STRINGS** (RILEY, voice 9): the string machine of the Farfisa Soundmaker, as in V.C.O. Reboot. Twelve top-octave counters divide one 2 MHz clock, so every key you hold sounds (up to 12, not four voices) and octaves stay locked; each key a band-limited saw at 8 ft and 4 ft with the Soundmaker's slow attack and release (ENV A and R); then the low-pass (Bright), the TDA1022 ensemble (three taps on a 512-stage line, 0.6 Hz and 6 Hz) and the PA876 brilliance filter near 3 kHz, at 22050 Hz like the original. TIMBRE: 8 Ft, 4 Ft, Bright, Ensemble (4 = as it left the factory). The sustain pedal (and the SMK-25's pad 5) holds it.
+* Everything from the 1.26 betas: the new name and start-up, TAPE ECHO, the PT9 phaser, the SMK-25 pads.
+
 ## 1.26 beta 2 (FM-1_902), test build
 
 * **TAPE ECHO, longer and with real feedback:** Repeat is now the tape's speed, as on the Space Echo: the heads stay put and the tape runs slower or faster, so slow is longer and darker (head 1 from 67 to 312 ms, head 3 up to about 0.9 s) and turning Repeat while the echoes play bends them. Intensity is fed back from the heads' sum: about 4 gives a few repeats, 6 a long tail, past 7 it runs away and saturates. Intensity starts at 5.

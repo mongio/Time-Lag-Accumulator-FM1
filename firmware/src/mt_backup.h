@@ -41,7 +41,7 @@ static int valid_backup(void) {
       if(pg==ART && p->values[1][2]==1 && k==2 && v>=128 && v<=208)continue;
       if(pg==ARP && !k && p->values[1][2]>=2)hi=4;
       if(pg==SOUND && k==2)hi=3; /* STOCKHAUSEN uses a legacy-safe RADIGUE record. */
-      if(pg==SOUND && k==0 && p->values[1][2])hi=p->values[1][2]==1?8:3;
+      if(pg==SOUND && k==0 && p->values[1][2])hi=p->values[1][2]==1 || p->values[1][2]==2?8:3;   /* 1.26 b3: RILEY has nine voices */
       if(!(p->vibrato&128) && ((pg==SOUND && k==2)||(pg==HOME && k==0)))continue;
       if(v<minimum[pg][k] || v>hi)return 0;
     }

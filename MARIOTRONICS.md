@@ -1,4 +1,4 @@
-# Mario Texture · Mariotronics for FM-1
+# Mario Texture's Time Lag Accumulator for FM-1 (formerly Mariotronics)
 
 A 44.1 kHz stereo guitar and tape instrument. Tape is stored at 14.7 kHz in RAM. The two guitar voices share the ADSR, delayed vibrato and pre-tape effects. The stereo plate receives the live instrument and the tape return after recording. Tap REC to record, overdub or hold. Hold REC for 1.2 seconds to erase.
 
@@ -11,12 +11,12 @@ EDIT opens Instrument. LFO adjusts rate, depth, wait and rise. Press LFO again o
 On Linux x86-64, use the JieLi toolchain and AC79 SDK for the firmware, and clang with wasm-ld for the emulator. Set JIELI_TOOLCHAIN and AC79_SDK before building.
 
 ```sh
-./build.sh --release 1.24
+./build.sh --release 1.26
 clang --target=wasm32 -O2 -ffreestanding -nostdlib -fno-builtin -DGRANA_WEB -Ifirmware/src -Ifirmware/gen -Wl,--no-entry -Wl,--export-memory -Wl,-z,stack-size=262144 -Wl,--initial-memory=16777216 -o web/mariotronics.wasm firmware/src/mariotronics.c
 python3 web/make_mariotronics.py
 ```
 
-The FM-1 platform, USB/TRS MIDI and BLE central derive from VIRGO, GRANA, Felucca and Optimist. The guitar excitation and pickup derive from De-Pattern/Ravel_FM1 GUITAR. The Revox A77 display and MTXTronics intro use supplied reference artwork. See LICENSE, LICENSING.md and individual files for credits.
+The FM-1 platform, USB/TRS MIDI and BLE central derive from VIRGO, GRANA, Felucca and Optimist. The guitar excitation and pickup derive from De-Pattern/Ravel_FM1 GUITAR. The Revox A77 display uses supplied reference artwork; the start-up (1.26) is drawn by the code, its title made by tools/make_title.py (Roboto, OFL). See LICENSE, LICENSING.md and individual files for credits.
 
 **Off-Tape Monitor.** Press FX until OFF-TAPE appears. K1 sets the level (0–100%, default 25%). In REC and DUB, the first head reads the newly written tape after 180 ms. Its level affects the monitor mix feeding the final plate.
 
@@ -37,6 +37,10 @@ EDIT shows a triggered pre-effects voice scope. TAPE CHARACTER shows output VU a
 In 1.5, EDIT adds Rhodes and Bowed Glass to ENO, and Reed Organ and Harmonium Drone to RILEY. ENO acoustic and bright pianos use two velocity layers rendered from coupled stiff strings and hammer contact. GLO has cream vintage meter faces. Moving HOME K1 during internal tape playback bends the return. From HOME turn SELECT left once to reach ERASE. K1 ALL keeps the 1.2-second whole-tape erase. For RANGE arm K2, then hold REC over the moving tape and release to disarm.
 
 **Tape Speed.** On the second GLOBAL page, K1 changes the transport speed. K2 selects STEP (4.75, 9.5, 19 and 38 cm/s) or VAR for fine adjustment. At 9.5 cm/s a loop recorded at 19 cm/s plays an octave lower and lasts twice as long. The live instrument keeps its tuning.
+
+## Version 1.26
+
+See RELEASE-NOTES.md. Memory: RAM about 128 bytes free, the pool 64 bytes, the names sector 4096 of 4096 (the echo's 3 bytes per program filled it). TAPE ECHO (`echo_tick`) keeps an 8-bit loop of 2944 samples in the pool (the scope ring went to 8 bit for it); Repeat is the tape speed (`step`). STRINGS (`sm_tick`, kind SOUNDMAKER) borrows the pianos' memory (`piano_strings`) through the `SM` cast, so piano voices stop when it starts. The PT9 runs at 22050 Hz inside `mod_fx`. Functions called from the audio code in RAM must be AUDIO_FAST or always_inline (a long jump from fast_text does not link).
 
 ## Version 1.24
 
