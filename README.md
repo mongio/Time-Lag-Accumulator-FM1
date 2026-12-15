@@ -18,7 +18,7 @@ Connect one powered FM-1 with a USB data cable. Open the downloaded editor, sele
 
 ## Rhodes for SAMPLED
 
-[Download the Rhodes sample bank](https://github.com/mongio/Time-Lag-Accumulator-FM1/raw/refs/heads/main/downloads/TimeLag_Rhodes_jRhodes3c.mtsamples): twelve notes from F1 to A5 of **jRhodes3c** by Jeff Learman (a 1977 Rhodes Mark I Stage 73), converted for the FM-1. In the editor, open the replaceable samples, load the bank, send it to the FM-1, then choose ENO's SAMPLED voice. The samples are licensed **CC BY-NC** (non-commercial, credit Jeff Learman), separately from the firmware: see [the bank's license](downloads/TimeLag_Rhodes_jRhodes3c-LICENSE.txt).
+[Download the Rhodes sample bank](https://github.com/mongio/Time-Lag-Accumulator-FM1/raw/refs/heads/main/downloads/TimeLag_Rhodes_jRhodes3c.mtsamples): twelve notes from F1 to A5 of **jRhodes3c** by Jeff Learman (a 1977 Rhodes Mark I Stage 73), converted for the FM-1. In the editor, under **Samples**, press **Load bank…**, then **Write to FM-1**; then choose ENO's SAMPLED voice. The samples are licensed **CC BY-NC** (non-commercial, credit Jeff Learman), separately from the firmware: see [the bank's license](downloads/TimeLag_Rhodes_jRhodes3c-LICENSE.txt).
 
 ## SMK-25
 
