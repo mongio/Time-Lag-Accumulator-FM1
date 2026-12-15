@@ -1,4 +1,4 @@
-# Mariotronics release notes
+# Time Lag Accumulator (formerly Mariotronics) release notes
 
 ## 1.26.1 (FM-1_904): the official 1.26
 
