@@ -73,6 +73,58 @@ static void fretboard(void){
   static const int markers[]={3,5,7,9,12};
   for(int j=0;j<5;j++){int f=markers[j];char n[5];number(n,f);lettering(26+16*f,119,n,silver,0);}
 }
+/* 1.27 PIERRE & PIERRE's home: the Club d'Essai's two disc lathes (1948), not the A77s. On the left the disc that cuts
+ * (the loop runs round it as a groove of sound, red cutter while recording); on the right the one that plays, the
+ * sillon ferme in gold where Start is, and the arm following the voice: it drifts inward on PHONO., stays in the
+ * closed groove on SILLON, jumps on PORTE, and rests off the disc when nothing plays. */
+static uint16_t disc_px(int r,int dx,int dy,int cs,int sn,int label){
+  if(r<=1)return silver;
+  if(r<=13 && label)return dx*sn-dy*cs>0?RGB(170,40,36):RGB(226,214,182);       /* the label turns */
+  if(r<=14)return RGB(12,12,14);
+  int g=r&1?32:24;int d=dx-dy;if(d<0)d=-d;
+  if(d<(r>>2)+2)g+=34-d*8/((r>>2)+2);                                              /* the light's sheen across */
+  if(r>=45)g=40;                                                                   /* the rim */
+  return RGB(g,g,g+3);
+}
+static void concrete_studio(unsigned clock){
+  static const signed char arm_x[37]={14,15,16,17,18,18,19,20,21,22,23,24,25,26,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48},
+                           arm_y[37]={7,8,8,9,10,10,11,11,12,12,12,13,13,14,14,14,15,15,16,16,16,16,17,17,17,17,18,18,18,18,18,19,19,19,19,19,19};
+  unsigned angle=(clock*256u/9000u)&255u;                                         /* turns while the tape plays */
+  int cs=sine256[(angle+64)&255],sn=sine256[angle];
+  for(int i=0;i<2;i++){
+    int px=i?124:4,cx=i?180:60,cy=61;
+    cv_rect(px,13,112,103,RGB(58,40,28));cv_rect(px+2,15,108,99,RGB(74,52,35));     /* walnut */
+    for(int dy=-46;dy<=46;dy++){
+      int r=dy<0?-dy:dy;
+      for(int dx=0;dx<=46;dx++){
+        int d2=dx*dx+dy*dy;if(d2>46*46)break;
+        while((r+1)*(r+1)<=d2)r++;
+        cv_pset(cx+dx,cy+dy,disc_px(r,dx,dy,cs,sn,1));
+        if(dx)cv_pset(cx-dx,cy+dy,disc_px(r,-dx,dy,cs,sn,1));
+      }
+    }
+  }
+  unsigned len=length;
+  if(has_loop && len>=256u)for(int k=0;k<120;k++){                                  /* the loop as a groove of sound, turning */
+    unsigned at=(unsigned)((unsigned long long)len*(unsigned)k/120u);int hi=0;
+    for(unsigned j=0;j<len/120u;j+=16){int v=tape[at+j];if(v<0)v=-v;if(v>hi)hi=v;}
+    int h=hi*11/32768+1;unsigned a=((unsigned)k*256u/120u+angle)&255u;
+    int c=sine256[(a+64)&255],s2=sine256[a];
+    cv_line(60+(31-h)*c/127,61+(31-h)*s2/127,60+(31+h)*c/127,61+(31+h)*s2/127,RGB(222,150,60));
+  }
+  if(transport==RECORD){cv_rect(58,13,4,19,silver);cv_rect(59,30,2,4,RGB(222,75,66));}   /* the cutting head */
+  int a=knob[SOUND][2]==4?knob[TIMBRE][0]:0,ring=44-a*24/8;
+  if(voice_kind()==SILLON){for(int k=0;k<64;k++){unsigned q=(unsigned)k*4u;cv_pset(180+ring*sine256[(q+64)&255]/127,61+ring*sine256[q]/127,gold);}}
+  int r=52;                                                                        /* the arm at rest */
+  for(int j=0;j<4;j++)if(strings[j].active && strings[j].kind>=PHONOGENE && len){
+    unsigned pos=(unsigned)((unsigned long long)(strings[j].sample_pos>>12)*24u/len);r=44-(int)pos;break;}
+  r=bound(r,16,52);
+  int sx=180+arm_x[r-16],sy=61+arm_y[r-16];
+  cv_line(231,18,sx,sy,silver);cv_line(232,18,sx+1,sy,silver);                      /* the tonearm */
+  cv_rect(227,15,9,9,metal);cv_rect(sx-2,sy-1,5,4,r<52?gold:metal);
+  lettering(60,122,transport==RECORD?"GRAVURE":"DISQUE",transport==RECORD?RGB(222,75,66):silver,0);
+  lettering(180,122,transport==STOP?"STOP":"LECTURE",transport==STOP?RGB(236,196,64):RGB(80,178,96),0);
+}
 static void modular_deck(unsigned clock){
   cv_rect(7,20,148,102,RGB(93,66,43));cv_rect(11,23,140,96,metal);
   for(int m=0;m<7;m++){

@@ -23,7 +23,7 @@
 #include "mt_art.h"
 #include "platform.c"
 #include "mt_ble.h"
-#define MT_BUILD "1.27 b1"   /* shown at start-up and on the MIDI page */
+#define MT_BUILD "1.27 b2"   /* shown at start-up and on the MIDI page */
 #include "mt_title.h"                      /* 1.26: Mario Texture's Time Lag Accumulator */
 #include "mt_piano.h"
 #include "mt_eno_bank.h"
@@ -2476,6 +2476,7 @@ static void draw(void) {
   int start[2] = {17-gap,121+gap};
   unsigned clock = turnclock;
   if(knob[SOUND][2]==3) modular_deck(clock);
+  else if(knob[SOUND][2]==4) concrete_studio(clock);   /* 1.27 PIERRE & PIERRE: discs, not tape */
   else if(knob[SOUND][2]==1) eno_diagram(gap,clock);
   else {
   for (int i=0;i<2;i++) {

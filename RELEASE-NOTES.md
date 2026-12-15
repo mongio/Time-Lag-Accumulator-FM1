@@ -1,5 +1,9 @@
 # Timelag Accumulator (formerly Mariotronics) release notes
 
+## 1.27 beta 2 (FM-1_906), test build
+
+* **PIERRE & PIERRE has its own home screen**, no longer the A77s it shared with PAULINE & TERRY: the two disc lathes of the Club d'Essai (1948). On the left the disc being cut: the recorded loop runs round it as a ring of sound, with the red cutting head while you record (GRAVURE). On the right the disc that plays (LECTURE): the arm follows the voice, drifting inward on PHONO., jumping on PORTE, resting off the disc when nothing plays; on SILLON the closed groove is drawn in gold where Start puts it. The labels turn with the tape.
+
 ## 1.27 beta 1 (FM-1_905), test build: Timelag Accumulator, the engines in pairs
 
 FRIPP's factory programs play sample for sample as in 1.26.1, and so do all 64 factory programs (the STOCKHAUSEN ones included, now inside ELIANE & KARLHEINZ).
