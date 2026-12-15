@@ -23,7 +23,7 @@
 #include "mt_art.h"
 #include "platform.c"
 #include "mt_ble.h"
-#define MT_BUILD "1.26"   /* shown at start-up and on the MIDI page */
+#define MT_BUILD "1.26.1"   /* shown at start-up and on the MIDI page */
 #include "mt_title.h"                      /* 1.26: Mario Texture's Time Lag Accumulator */
 #include "mt_piano.h"
 #include "mt_eno_bank.h"
@@ -73,7 +73,7 @@ static int mirror_value(int p,int k){int tp,tk;mirror(p,k,&tp,&tk);return knob[t
 static void levels_sync(void){for(int k=0;k<4;k++)knob[LEVELS][k]=knob[level_map[k][0]][level_map[k][1]];knob[LOOP][2]=knob[HOME][0];knob[LOOP][3]=knob[HOME][1];}
 static int fripp_drive=55;                        /* 1.25 b2: FRIPP's pickup drive, kept in each program (INSTRUMENT K2 is now Tone) */
 static const char *const air_voices[]={"FIELD","TAM-TAM","BELLS","STUDIE II","WOOD"};   /* 1.23 b2: STOCKHAUSEN */
-static const char *const riley_voices[]={"ORGAN","REED","REED ORG","HARMON.","SOPRANO","ROCKSI.","PULSE","TANPURA","STRINGS"};   /* 1.26 b3: the Soundmaker */   /* 1.25 b2: four more */
+static const char *const riley_voices[]={"ORGAN","REED","REED ORG","HARMON.","SOPRANO","ROCKSI.","PULSE","TANPURA","SOUNDMKR"};   /* 1.26.1: the Soundmaker's strings */   /* 1.25 b2: four more */
 static const char *const ambient_voices[]={"PIANO","PIANO","GLASS","CHOIR","SAMPLED","BOW GL.","E.GLASS","D.CHOIR","T.HAZE","ABYSS","NOCTURNE","UMBRA"};
 /* 1.20: the ENO voice menu. Stored numbers stay as they were (presets keep their voice); 1 was
    Bright Piano and now plays the Piano. 9-11 are the dark pads. */
@@ -1293,7 +1293,7 @@ static AUDIO_FAST void mod_fx(int x,int *l,int *r,int type,unsigned inc,int dept
    head 3 up to 935 ms) and turning it while the repeats play bends their pitch. Intensity is fed back from the
    heads' sum, not their average: past about 6 it runs away and saturates, as on the RE-201. */
 enum { ECHO_N = 2944 };
-typedef struct { int8_t buf[ECHO_N]; int w, acc, n, y0, y1, lp; unsigned wow, step; } TapeEcho;
+typedef struct { int8_t buf[ECHO_N]; int w, acc, n, y0, y1, lp, dc; unsigned wow, step; } TapeEcho;
 static TapeEcho echo POOLMEM;
 static inline __attribute__((always_inline)) int echo_read(const TapeEcho *e,int d_q8){
   int i=e->w-(d_q8>>8),f=d_q8&255;if(i<0)i+=ECHO_N;
@@ -1303,17 +1303,20 @@ static inline __attribute__((always_inline)) int echo_read(const TapeEcho *e,int
 static AUDIO_FAST int echo_tick(int x,int heads,int speed_q16,int fb,int level){
   TapeEcho *e=&echo;
   e->acc+=x;e->n++;
+  e->wow+=48700u;                                 /* 1.26.1: a slow wow, 0.5 Hz whatever the speed */
   e->step+=(unsigned)speed_q16;
   if(e->step>=65536u){
     e->step-=65536u;
     int in=e->acc/e->n,sum=0,count=0;e->acc=0;e->n=0;
-    e->wow+=2900000u;int wobble=sinus(e->wow)*3;  /* about 0.15 % on the heads */
+    int wobble=sinus(e->wow);                       /* 1.26.1: about half a sample (was a 4 Hz warble) */
     for(int h=0;h<3;h++)if(heads>>h&1){sum+=echo_read(e,(h+1)*((ECHO_N/3-8)*256+wobble));count++;}
     int out=count==2?DIVK(sum,2):count==3?DIVK(sum*85,256):sum;   /* heard: the heads averaged */
-    e->lp+=DIVK((sum-e->lp)*200,256);               /* fed back: their sum, through the tape's top end */
-    int wr=in+DIVK(e->lp*fb,256);
+    int back=count==2?DIVK(sum*181,256):count==3?DIVK(sum*148,256):sum;   /* 1.26.1: fed back /sqrt(heads): 3 heads no longer run away at 4 */
+    e->lp+=DIVK((back-e->lp)*200,256);              /* through the tape's top end */
+    e->dc+=DIVK((e->lp-e->dc),64);                 /* 1.26.1: no DC round the loop (the 8-bit tape drifted) */
+    int wr=in+DIVK((e->lp-e->dc)*fb,256);
     { int m=absolute(wr);if(m>16000){m=16000+(m-16000)*14000/(m-16000+14000);wr=wr<0?-m:m;} }   /* saturates softly, up to 30000 */
-    e->buf[e->w]=(int8_t)bound(wr>>8,-127,127);
+    e->buf[e->w]=(int8_t)bound((wr+128)>>8,-127,127);   /* rounded, not floored */
     if(++e->w>=ECHO_N)e->w=0;
     e->y0=e->y1;e->y1=DIVK(out*level,256);
   }
