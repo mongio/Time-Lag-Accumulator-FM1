@@ -8,13 +8,13 @@
 
 ## Try it
 
-[Download the standalone editor and emulator (ZIP)](https://raw.githubusercontent.com/mongio/Mariotronics-FM1/main/downloads/TimeLag_FM1_1_26.zip). Extract the ZIP, open **TimeLag_1_26.html** in desktop Chrome or Edge and click **POWER ON** in the display. The emulator works offline. Hold REC for 1.2 seconds to erase the tape. Powering off clears the tape in RAM.
+[Download the standalone editor and emulator (ZIP)](https://raw.githubusercontent.com/mongio/Time-Lag-Accumulator-FM1/main/downloads/TimeLag_FM1_1_26.zip). Extract the ZIP, open **TimeLag_1_26.html** in desktop Chrome or Edge and click **POWER ON** in the display. The emulator works offline. Hold REC for 1.2 seconds to erase the tape. Powering off clears the tape in RAM.
 
 ## Install on FM-1
 
 Connect one powered FM-1 with a USB data cable. Open the downloaded editor, select **Identify and install**, and grant MIDI SysEx access. Installation replaces the existing firmware. Back up your presets first with **Export preset bank**. Leave power and USB connected until the editor reports **FM-1_904**.
 
-[Download the firmware package](https://github.com/mongio/Mariotronics-FM1/raw/refs/heads/main/downloads/timelag-1.26.fwsc).
+[Download the firmware package](https://github.com/mongio/Time-Lag-Accumulator-FM1/raw/refs/heads/main/downloads/timelag-1.26.fwsc).
 
 ## SMK-25
 
