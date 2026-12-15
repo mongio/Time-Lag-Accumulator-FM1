@@ -42,7 +42,7 @@ static AUDIO_FAST void tune_body(AirBody *body, String *s) {
         { 65536, 84737, 109574, 141754, 183305, 237502 },
         { 65536, 180879, 257556, 353894, 585236, 625213 } };
     static const unsigned char length4[5] = { 4, 16, 8, 6, 1 };          /* decay time, x/4 */
-    int voice = bound(knob[SOUND][0], 0, 4);
+    int voice = stock_v();   /* 1.27: STOCKHAUSEN's voice inside ELIANE & KARLHEINZ */
     int material = rf_timbre(knob[TIMBRE][2]), ring = knob[TIMBRE][3];
     if (body->tuned_pitch == s->increment && body->material == (material | voice << 8) && body->ring == ring) return;
     body->tuned_pitch = s->increment;
@@ -92,7 +92,7 @@ static AUDIO_FAST int air_modal_tick(String *s) {
     if (!(clock & 63)) tune_body(body, s);
     int force = 0;
     int excite = knob[RING][2];                     /* RING MOD Excite: 0 strike, 1 bow, 2 scrape */
-    if (s->gate && knob[SOUND][0] == 3) {           /* 1.23 b2 STUDIE II: one clean onset, pure tones, no noise */
+    if (s->gate && stock_v() == 3) {           /* 1.23 b2 STUDIE II: one clean onset, pure tones, no noise */
         if (!clock) { force = 3800; int cap = (body->room << 15) / body->gain_sum; if (force > cap) force = cap; }
     } else if (s->gate && body->room > 0) {
         int noise = rnd();
@@ -127,6 +127,6 @@ static AUDIO_FAST int air_modal_tick(String *s) {
         body->ring_phase += (s->increment >> 8) * ratio_q8[knob[RING][1]];
         out += (out * sinus(body->ring_phase) / 127 - out) * knob[RING][0] / 8;
     }
-    if (knob[SOUND][0]) { static const short level8[5] = { 256, 130, 170, 225, 480 }; out = out * level8[bound(knob[SOUND][0], 0, 4)] >> 8; }   /* 1.23 b2: the voices near FIELD's level */
+    if (stock_v()) { static const short level8[5] = { 256, 130, 170, 225, 480 }; out = out * level8[stock_v()] >> 8; }   /* 1.23 b2: the voices near FIELD's level */
     return out * (s->strength * 9 / 64) / 1000;                   /* strength*9/64000, in 32 bits */
 }

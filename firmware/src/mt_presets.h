@@ -278,7 +278,7 @@ static void capture_patch(Patch *p) {
     p->values[4][2]=knob[MOTION][0]*81+knob[TIMBRE][0]*9+knob[TIMBRE][1];
     p->values[4][3]=knob[ARP][0]*16+(knob[ARP][1]<3?3:knob[ARP][1])-3;
     p->values[12][2]=knob[ARP][2];p->values[12][3]=knob[ARP][3];
-    if(voice_kind()==AIR){p->values[1][0]=0;p->values[1][2]=3;p->values[12][1]=128+knob[TIMBRE][2]*9+knob[TIMBRE][3];}
+    if(voice_kind()==AIR){p->values[1][0]=(unsigned char)knob[SOUND][0];p->values[1][2]=3;p->values[12][1]=128+knob[TIMBRE][2]*9+knob[TIMBRE][3];}   /* 1.27: the voice kept (4-8) */
     if(knob[SOUND][2]==1)p->values[2][2]=128+knob[TIMBRE][2]*9+knob[TIMBRE][3];
     if(knob[SOUND][2]==1)for(int k=0;k<4;k++)p->values[11][k]=knob[NOTE_FX][k];
   }
@@ -302,7 +302,8 @@ static void apply_patch(const Patch *p) {
       for(int k=0;k<4;k++)knob[NOTE_FX][k]=knob[ARP][k];
       knob[ARP][0]=0;knob[ARP][1]=6;knob[ARP][2]=64;knob[ARP][3]=15;
     }
-    if(knob[SOUND][2]==3 && !knob[SOUND][0] && p->values[12][1]>=128 && p->values[12][1]<=208){knob[SOUND][2]=4;int n=p->values[12][1]-128;knob[TIMBRE][2]=n/9;knob[TIMBRE][3]=n%9;}
+    if(knob[SOUND][2]==3 && (!knob[SOUND][0] || knob[SOUND][0]>=4) && p->values[12][1]>=128 && p->values[12][1]<=208){   /* STOCKHAUSEN (1.26 and before: voice 0 marked) */
+      if(!knob[SOUND][0])knob[SOUND][0]=4;knob[SOUND][0]=bound(knob[SOUND][0],4,8);int n=p->values[12][1]-128;knob[TIMBRE][2]=n/9;knob[TIMBRE][3]=n%9;}
     if(p->vibrato&16){
       knob[TIMBRE][0]=p->values[4][2]%81/9;knob[TIMBRE][1]=p->values[4][2]%9;
       knob[MOTION][0]=bound(p->values[4][2]/81,0,2);knob[MOTION][1]=(p->vibrato>>1)&7;
@@ -348,7 +349,7 @@ static void switch_engine(int next) {
     knob[OFF_TAPE][0]=0; knob[ARP][1]=9; knob[ARP][2]=72;
   }
   if(!working_valid[next] && next==3){knob[ENV][0]=88;knob[ENV][2]=100;knob[ENV][3]=85;}
-  if(!working_valid[next] && next==4){knob[TIMBRE][0]=0;knob[ENV][0]=24;knob[ENV][2]=100;knob[ENV][3]=55;}
+  if(!working_valid[next] && next==4){knob[TIMBRE][0]=0;knob[TIMBRE][1]=2;knob[TIMBRE][2]=0;knob[TIMBRE][3]=0;knob[ENV][0]=2;knob[ENV][2]=100;knob[ENV][3]=30;}   /* 1.27 PIERRE & PIERRE */
   knob[SOUND][2]=next;
   modernize_program();
   if(!working_valid[next] && new_timbre_kind(voice_kind()))knob[TIMBRE][2]=knob[TIMBRE][3]=0;   /* Lab 8 extras start off */
@@ -357,14 +358,14 @@ static void switch_engine(int next) {
       if(fx_post_was || fx_post_now)knob[MODFX][i]=keep_fx[i];
       if(tone_post_was || tone_post_now){knob[EQ][i]=keep_eq[i];knob[FILTER][i]=keep_filter[i];}} }
   global_offtape();
-  if((page==ARP || page==MOTION || page==FEEL) && next==4)page=TIMBRE;
-  if(page==RING && next!=4)page=TIMBRE;
+  if((page==ARP || page==MOTION || page==FEEL) && stock_now())page=TIMBRE;
+  if(page==RING && !stock_now())page=TIMBRE;
   if((page==MATRIX || page==MLFO) && !next)page=LFO2;
   if((page==LFO2 || page==ROUTE) && next)page=LFO;
   if(page==MOTION && !page_available(MOTION,next))page=TIMBRE;
   if(page==GUITAR && next)page=SOUND;              /* 1.23 b2: GUITAR is FRIPP's */
-  if(page==PICK_ART && next!=0)page=next==4?TIMBRE:ARP;
-  if(page==FEEL && (next==0 || next==4))page=ARP;
+  if(page==PICK_ART && next!=0)page=stock_now()?TIMBRE:ARP;
+  if(page==FEEL && (next==0 || stock_now()))page=stock_now()?TIMBRE:ARP;
   if((page==NOTE_FX || page==HEAD2) && next!=1)page=SOUND;
   if((page==TIMBRE || page==MOTION) && !next)page=SOUND;
 #if !defined(GRANA_WEB) && !defined(DINGHY_HOST)
@@ -375,6 +376,7 @@ static void switch_engine(int next) {
 static void apply_factory(const FactoryProgram *f){
   if(f->engine)switch_engine(f->engine);           /* the engine's own starting point (nothing is valid yet) */
   knob[SOUND][0]=f->voice;
+  if(stock_now()){knob[TIMBRE][0]=0;knob[ENV][0]=24;knob[ENV][2]=100;knob[ENV][3]=55;if(page==ARP||page==MOTION||page==FEEL)page=TIMBRE;}   /* 1.27: STOCKHAUSEN's starting point, as before */
   if(new_timbre_kind(voice_kind()))knob[TIMBRE][2]=knob[TIMBRE][3]=0;
   for(int i=0;i<f->count;i++){
     int pg=f->ops[3*i],k=f->ops[3*i+1],v=f->ops[3*i+2];
@@ -422,6 +424,7 @@ static void modernize_program(void){
   { const MatrixSlot *m=&mtx.slot[bound(knob[MATRIX][0],0,MT_SLOTS-1)];knob[MATRIX][1]=m->src;knob[MATRIX][2]=m->dst;knob[MATRIX][3]=m->amount; }
 }
 static void recall_program(int slot) {
+  pair_kept=0;
   if(latch_armed)release_hold(fm1_in.notes);
   naming=0;
   Patch p = bank.custom[slot]==1 ? bank.patch[slot] : initial_patch;
@@ -451,9 +454,9 @@ static void recall_program(int slot) {
   irq_restore(flags);
 #endif
   int engine=knob[SOUND][2];
-  if(page==RING && engine!=4)page=SOUND;
+  if(page==RING && !stock_now())page=SOUND;
   if(page==FEEL && !engine)page=ARP;
-  if((page==PICK_ART || page==ARP || page==MOTION || page==FEEL) && engine==4)page=TIMBRE;
+  if((page==PICK_ART || page==ARP || page==MOTION || page==FEEL) && stock_now())page=TIMBRE;
   if(page==PICK_ART && engine!=0)page=ARP;
   if((page==MATRIX || page==MLFO) && !knob[SOUND][2])page=LFO2;
   if((page==LFO2 || page==ROUTE) && knob[SOUND][2])page=LFO;

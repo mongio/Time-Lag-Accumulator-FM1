@@ -33,7 +33,7 @@ async function boot(saved){
     ['RILEY Percussion',2,0,P.TIMBRE,6,2,8],['RILEY Leslie',2,1,P.TIMBRE,6,3,7],
     ['RADIGUE Sub',3,0,P.TIMBRE,6,2,8],['RADIGUE Drift',3,1,P.TIMBRE,6,3,8],
     ['ENO Glass Octave',1,2,P.TIMBRE,6,2,8],['ENO Rhodes Sympathetic',1,4,P.TIMBRE,6,3,8],
-    ['STOCKHAUSEN Ring',4,null,P.RING,6,0,8],['STOCKHAUSEN Bow',4,null,P.RING,6,2,1],
+    ['STOCKHAUSEN Ring',3,4,P.RING,6,0,8],['STOCKHAUSEN Bow',3,4,P.RING,6,2,1],
     ['ENO Motion square',1,3,P.MOTION,6,2,2],['Transpose',0,null,P.SCALE,3,2,5],['Tune',1,0,P.SCALE,3,3,-30],
     ['ENSEMBLE chorus',2,0,P.MODFX,2,0,2],['ENSEMBLE phaser',1,3,P.MODFX,2,0,3],['ENSEMBLE flanger',3,0,P.MODFX,2,0,4],
   ];

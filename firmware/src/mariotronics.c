@@ -4,7 +4,7 @@
  * Felucca. Guitar: fixed-point adaptation of De-Pattern/Ravel_FM1 GUITAR
  * (rv_synth.c). Triangle pluck, lossy fractional delay and a second pickup tap.
  */
-#define APP_NAME "TIME LAG ACCUMULATOR"
+#define APP_NAME "TIMELAG ACCUMULATOR"
 #define CV_MAX (240u * 146u)
 /* The audio path runs from RAM: from the flash it shared the XIP cache with
    the piano samples and stalled when several voices read them at once. */
@@ -23,7 +23,7 @@
 #include "mt_art.h"
 #include "platform.c"
 #include "mt_ble.h"
-#define MT_BUILD "1.26.1"   /* shown at start-up and on the MIDI page */
+#define MT_BUILD "1.27 b1"   /* shown at start-up and on the MIDI page */
 #include "mt_title.h"                      /* 1.26: Mario Texture's Time Lag Accumulator */
 #include "mt_piano.h"
 #include "mt_eno_bank.h"
@@ -40,7 +40,8 @@
 static int16_t tape[CAPACITY] POOLMEM;
 enum { STOP, RECORD, DUB, HOLD };
 enum { SINGING = 4, HOLLOW = 5, PIANO = 6, BRIGHT, GLASS_BELL, TAPE_CHOIR, SAMPLED, BOWED, ORGAN, REED, REED_ORGAN, HARMONIUM, BEATING, SUB_DRONE, VEIL, FIFTH, EVENING, DUSK, TIDAL, ABYSS, NOCTURNE, UMBRA, AIR,
-       SOPRANO, ROCKSICHORD, PULSE, TANPURA, SOUNDMAKER };   /* 1.26 b3: the Farfisa Soundmaker's string machine (RILEY 9) */   /* 1.25 b2: RILEY voices 5-8, after AIR so the older ranges stay as they are */
+       SOPRANO, ROCKSICHORD, PULSE, TANPURA, SOUNDMAKER, ACCORDION, CISTERN,
+       PHONOGENE, SILLON, PORTE };   /* 1.27: Pauline Oliveros's accordion and cistern; Pierre & Pierre's tape voices */   /* 1.26 b3: the Farfisa Soundmaker's string machine (RILEY 9) */   /* 1.25 b2: RILEY voices 5-8, after AIR so the older ranges stay as they are */
 /* 1.22: SAMPLED (ENO) plays the sample bank loaded from the editor, PIANO the firmware's recordings */
 #define ENO_KIND(k) (((k)>=PIANO && (k)<=BOWED) || ((k)>=EVENING && (k)<=UMBRA))
 #define MOTION_KIND(k) ((k)>=PIANO && (k)<=BOWED)   /* 1.22 b5: MOTION is body or shimmer, never a tremolo */
@@ -72,8 +73,9 @@ static int mirror(int p,int k,int *tp,int *tk){
 static int mirror_value(int p,int k){int tp,tk;mirror(p,k,&tp,&tk);return knob[tp][tk];}
 static void levels_sync(void){for(int k=0;k<4;k++)knob[LEVELS][k]=knob[level_map[k][0]][level_map[k][1]];knob[LOOP][2]=knob[HOME][0];knob[LOOP][3]=knob[HOME][1];}
 static int fripp_drive=55;                        /* 1.25 b2: FRIPP's pickup drive, kept in each program (INSTRUMENT K2 is now Tone) */
-static const char *const air_voices[]={"FIELD","TAM-TAM","BELLS","STUDIE II","WOOD"};   /* 1.23 b2: STOCKHAUSEN */
-static const char *const riley_voices[]={"ORGAN","REED","REED ORG","HARMON.","SOPRANO","ROCKSI.","PULSE","TANPURA","SOUNDMKR"};   /* 1.26.1: the Soundmaker's strings */   /* 1.25 b2: four more */
+static const char *const air_voices[]={"FIELD","TAM-TAM","BELLS","STUDIE II","WOOD"};   /* 1.23 b2: STOCKHAUSEN (1.27: ELIANE & KARLHEINZ 5-9) */
+static const char *const concrete_voices[]={"PHONO.","SILLON","PORTE"};   /* 1.27 PIERRE & PIERRE */
+static const char *const riley_voices[]={"ORGAN","REED","REED ORG","HARMON.","SOPRANO","ROCKSI.","PULSE","TANPURA","SOUNDMKR","ACCORD.","CISTERN"};   /* 1.27 PAULINE & TERRY */   /* 1.26.1: the Soundmaker's strings */   /* 1.25 b2: four more */
 static const char *const ambient_voices[]={"PIANO","PIANO","GLASS","CHOIR","SAMPLED","BOW GL.","E.GLASS","D.CHOIR","T.HAZE","ABYSS","NOCTURNE","UMBRA"};
 /* 1.20: the ENO voice menu. Stored numbers stay as they were (presets keep their voice); 1 was
    Bright Piano and now plays the Piano. 9-11 are the dark pads. */
@@ -96,7 +98,7 @@ static inline __attribute__((always_inline)) int scale_note_now(int note) {
   return note;
 }
 static int scale_note(int note) { return scale_note_now(note); }
-static const char *const engines[] = {"FRIPP","ENO","RILEY","RADIGUE","STOCKHAUSEN"};
+static const char *const engines[] = {"FRIPP","ENO","PAULINE & TERRY","ELIANE & KARLHEINZ","PIERRE & PIERRE"};   /* 1.27: pairs */
 static const char *const drones[]={"BEATING","SUB","VEIL","FIFTH"};
 static const char *const patterns[]={"OFF","CLIMB","FOLD","PHASE","ORBIT"};
 static const char *const timbre_labels[][4]={
@@ -104,18 +106,26 @@ static const char *const timbre_labels[][4]={
   {"Tone","Body","Octave","Sympath."},{"Bow","Glass","Octave","Sympath."},{"4 FT","2 2/3 FT","Perc","Leslie"},{"Edge","Breath","Perc","Leslie"},
   {"4 FT","Mixture","Perc","Leslie"},{"Bellows","Air","Perc","Leslie"},{"Beat","Color","Sub","Drift"},{"Beat","Color","Sub","Drift"},
   {"Beat","Color","Sub","Drift"},{"Beat","Color","Sub","Drift"},{"Beat","Color","Drift","Shape"},{"Vowel","Blend","Drift","Air"},{"Noise","Tone","Swell","Drift"},{"Sub","Dark","Drift","Swell"},{"Spread","Tone","Motion","Air"},{"Hollow","Tone","Breath","Rumble"},{"Tune","Inertia","Material","Ring"},
-  {"Bright","Air","Growl","Vibrato"},{"Bright","Decay","Buzz","Chorus"},{"Hard","Decay","Octave","Wood"},{"Jivari","Decay","Fifth","Shimmer"},{"8 Ft","4 Ft","Bright","Ensemble"}};   /* 1.25 b2 RILEY */
-static inline __attribute__((always_inline)) int voice_kind_now(void) { if(knob[SOUND][2]==4)return AIR;if(knob[SOUND][2]==1){int v=knob[SOUND][0];if(v>=9)return ABYSS+v-9;if(v>=6)return EVENING+v-6;if(v==1)return PIANO;}if(!knob[SOUND][2])return knob[SOUND][0]==1||knob[SOUND][0]==3?HOLLOW:SINGING;   /* 1.24: REVERSE and BITE sing, DRY is hollow */
+  {"Bright","Air","Growl","Vibrato"},{"Bright","Decay","Buzz","Chorus"},{"Hard","Decay","Octave","Wood"},{"Jivari","Decay","Fifth","Shimmer"},{"8 Ft","4 Ft","Bright","Ensemble"},
+  {"16 Ft","Bellows","Musette","Air"},{"Depth","Bloom","Shimmer","Air"},
+  {"Start","Drift","Reverse","Muffle"},{"Start","Groove","Reverse","Muffle"},{"Start","Jumps","Reverse","Muffle"}};   /* 1.27 */   /* 1.25 b2 RILEY */
+static inline __attribute__((always_inline)) int voice_kind_now(void) { if(knob[SOUND][2]==4)return PHONOGENE+(knob[SOUND][0]>2?2:knob[SOUND][0]);   /* 1.27 PIERRE & PIERRE */
+  if(knob[SOUND][2]==3 && knob[SOUND][0]>=4)return AIR;   /* 1.27 ELIANE & KARLHEINZ: voices 5-9 are STOCKHAUSEN's */
+  if(knob[SOUND][2]==1){int v=knob[SOUND][0];if(v>=9)return ABYSS+v-9;if(v>=6)return EVENING+v-6;if(v==1)return PIANO;}if(!knob[SOUND][2])return knob[SOUND][0]==1||knob[SOUND][0]==3?HOLLOW:SINGING;   /* 1.24: REVERSE and BITE sing, DRY is hollow */
   if(knob[SOUND][2]==2 && knob[SOUND][0]>=4)return SOPRANO+knob[SOUND][0]-4;   /* 1.25 b2 */
   return (knob[SOUND][2]==3 ? BEATING : knob[SOUND][2]==2 ? ORGAN : PIANO) + knob[SOUND][0]; }
 static int voice_kind(void) { return voice_kind_now(); }
+/* 1.27: STOCKHAUSEN's voices now live in ELIANE & KARLHEINZ (engine 3, voices 4-8); stock_v() is their old number */
+static inline __attribute__((always_inline)) int stock_now(void){return knob[SOUND][2]==3 && knob[SOUND][0]>=4;}
+static inline __attribute__((always_inline)) int stock_v(void){return knob[SOUND][0]>=8?4:knob[SOUND][0]>=4?knob[SOUND][0]-4:0;}
 /* Arpeggio rate: values 3..32 are whole hertz as before; below 3 the knob slows
    down in twelve steps to one step every 20 seconds. */
 static const unsigned short arp_slow100[12] AUDIO_TABLE = {250,200,150,125,100,75,50,33,25,20,10,5};
 static inline __attribute__((always_inline)) int arp_hz100(int v){return v>=3?v*100:arp_slow100[v<-9?11:2-v];}
 /* Voices whose third and fourth TIMBRE knobs are new in Lab 8 (stored in the Lab record). */
-static inline __attribute__((always_inline)) int new_timbre_kind(int k){return (k>=GLASS_BELL && k<=FIFTH) || (k>=SOPRANO && k<=TANPURA);}   /* 1.26 b3: not the Soundmaker (its four are all live) */   /* 1.25 b2: the new RILEY voices too */
+static inline __attribute__((always_inline)) int new_timbre_kind(int k){return (k>=GLASS_BELL && k<=FIFTH) || (k>=SOPRANO && k<=TANPURA) || k>=ACCORDION;}   /* 1.27: ACCORD., CISTERN and PIERRE & PIERRE */   /* 1.26 b3: not the Soundmaker (its four are all live) */   /* 1.25 b2: the new RILEY voices too */
 static int page, octave;
+static signed char pair_keep[2][8];static unsigned char pair_kept;   /* 1.27: ELIANE's and KARLHEINZ's TIMBRE and ENV while the other plays */
 static volatile int vib_on = 1;
 static volatile int midi_bend, midi_wheel;      /* 1.23: pitch bend and mod wheel, every engine */
 static volatile unsigned transport, position, length = TAPE_RATE * 4, has_loop,
@@ -706,6 +716,33 @@ static AUDIO_FAST int riley_voice(String *s){
     if(x->perc<0)x->perc=0;if(x->follow<0)x->follow=0;
     return DIVK(wave*s->strength,900);
   }
+  if(s->kind==ACCORDION){                        /* 1.27 PAULINE OLIVEROS's accordion: free reeds, a musette rank a few cents
+                                                    apart (Musette), a 16 ft rank an octave down (16 Ft), the bellows' slow push and
+                                                    pull (Bellows) and their air (Air). ENV shapes the note; the reeds just speak. */
+    unsigned p2=s->sample_wave;s->sample_wave+=inc+(inc>>12)*(unsigned)(c*3);   /* musette: up to ~20 cents sharp */
+    x->oct_phase+=inc>>1;                                                       /* 16 ft */
+    int w=0,w2=0;
+    for(int h=1;h<=6;h++){if(inc*(unsigned)h<inc || inc*(unsigned)h>0x50000000u)break;
+      static const signed char amp[7]={0,10,8,6,5,4,3};w+=sinus(p*(unsigned)h)*amp[h];w2+=sinus(p2*(unsigned)h)*amp[h];}
+    wave=w+DIVK(w2*c,8);
+    if(a)wave+=(sinus(x->oct_phase)*9+sinus(2u*x->oct_phase)*6+sinus(3u*x->oct_phase)*4)*a/8;
+    x->rotor+=1100u+(unsigned)b*900u;int bellows=256+DIVK(sinus(x->rotor)*b,16);   /* 0.2-1.8 Hz, the hand on the bellows */
+    x->drift+=DIVK(rnd()-x->drift,16);wave+=DIVK(x->drift*d,512);
+    return DIVK(DIVK(wave*bellows,256)*s->strength,1400);
+  }
+  if(s->kind==CISTERN){                          /* 1.27 DEEP LISTENING: a tone in the Fort Worden cistern. Its partials bloom one
+                                                    after another (Bloom = how slowly), as many as Depth asks; Shimmer is the slow
+                                                    beating of their echoes, Air the breath of the room. */
+    unsigned bloom=(unsigned)(b+1)*2200u;int sum=0;
+    for(int h=1;h<=1+a/2;h++){if(inc*(unsigned)h<inc || inc*(unsigned)h>0x48000000u)break;
+      unsigned full=bloom*(unsigned)h;int grow=x->clock>=full?256:(int)((x->clock>>4)*256u/(full>>4|1u));   /* 0..256 */
+      unsigned hp=p*(unsigned)h;sum+=DIVK(sinus(hp)*grow,256)*(h==1?10:8-h);
+      if(c){unsigned sp=s->sample_wave*(unsigned)h;sum+=DIVK(sinus(sp)*grow*c,256*8)*(h==1?6:5-h/2);}
+    }
+    s->sample_wave+=inc+(inc>>13)*(unsigned)(c+1);
+    x->drift+=DIVK(rnd()-x->drift,32);sum+=DIVK(x->drift*d,768);
+    return DIVK(sum*s->strength,1200);
+  }
   /* TANPURA */
   int env=x->perc>>15;
   unsigned sweep=x->clock*(unsigned)(3+d*2);                                 /* the jivari's sweep: down the harmonics, again and again */
@@ -798,6 +835,45 @@ static AUDIO_FAST int sm_tick(int atk_q24,int rel_q24,int u8,int u4,int bright_q
   m->y0=m->y1;m->y1=bound(DIVK(v2,3),-32767,32767);   /* 12 keys peak about -2 dBFS */
   return m->y1;
 }
+/* 1.27 PIERRE & PIERRE: musique concrete on the loop itself (record a sound into the tape first: EXT. SIGNAL with the
+ * USB microphone, or anything played). PHONO. is Schaeffer's phonogene: the keyboard plays the tape from Start, C4 at its
+ * own speed, an octave up twice as fast (Drift: the machine's wow). SILLON is the closed groove of a disc: a few
+ * milliseconds to a third of a second (Groove) from Start, round and round. PORTE, after Henry's Variations pour une
+ * porte et un soupir: the tape again, jumping to another place now and then (Jumps). Reverse plays backwards (4 and up),
+ * Tone darkens. */
+static void (*volatile update_pitch_p)(String *) = update_pitch;
+static int concrete_voice(String *s){            /* in the flash (the fast RAM is full), called through a pointer */
+  VoiceX *x=(VoiceX *)(void *)s->line;
+  int a=knob[TIMBRE][0],b=knob[TIMBRE][1],c=knob[TIMBRE][2],d=knob[TIMBRE][3];
+  unsigned len=length;
+  if(!has_loop || len<256u)return 0;
+  if(!(s->pitch_clock++&15)){update_pitch_p(s);s->sample_step=(unsigned)(((unsigned long long)s->increment*230143u)>>32);}   /* tape samples x4096 a sample: C4 = 1 */
+  unsigned span=len<<12,start=(unsigned)((unsigned long long)len*(unsigned)a/9u)<<12;
+  if(!x->clock++){s->sample_pos=start;x->perc=(int)(44100u*2u>>(b/2));x->follow=0;s->sample_wave=start;}
+  unsigned step=s->sample_step;
+  if(s->kind==PHONOGENE && b){x->rotor+=900u+(unsigned)b*300u;step+=(unsigned)((int)(step>>8)*sinus(x->rotor)*b/(127*4));}
+  int back=c>=4;
+  int gain=256;
+  if(s->kind==SILLON){
+    unsigned groove=(294u<<(b/2))*(b&1?3u:2u)/2u;if(groove>len/2)groove=len/2;   /* 20 ms .. ~470 ms */
+    unsigned g=groove<<12,off=s->sample_pos-start;if(off>=g){off%=g;s->sample_pos=start+off;}
+    unsigned edge=off<g-off?off:g-off;if(edge<(64u<<12))gain=(int)(edge>>12)*4;   /* no click where the groove closes */
+  }
+  if(s->kind==PORTE){
+    if(--x->perc<=0){unsigned r=(unsigned)rnd()&0xffffu;s->sample_pos=(unsigned)(((unsigned long long)len*r)>>16)<<12;
+      x->perc=(int)(44100u*2u>>(b/2))*(b&1?2:3)/3+(rnd()&4095);}                       /* 2 s .. ~0.1 s between jumps */
+    if(x->perc<96)gain=x->perc*8/3;else{int since=(int)(44100u*2u>>(b/2))-x->perc;if(since>=0 && since<96)gain=since*8/3;}
+    gain=bound(gain,0,256);
+  }
+  if(back)s->sample_pos-=step;else s->sample_pos+=step;
+  if(s->sample_pos>=span)s->sample_pos=back?s->sample_pos+span:s->sample_pos-span;
+  if(s->sample_pos>=span)s->sample_pos%=span;
+  unsigned i=s->sample_pos>>12,f=s->sample_pos&4095u,j=i+1>=len?0:i+1;
+  int v=tape[i]+(int)(((tape[j]-tape[i])*(int)f)>>12);
+  x->follow+=DIVK((v-x->follow)*(256-d*28),256);                                       /* Muffle: 0 = open */
+  return DIVK(x->follow*gain,256);
+}
+static int (*volatile concrete_voice_p)(String *) = concrete_voice;
 static AUDIO_FAST int string_tick(String *s) {
   if (!s->active)
     return 0;
@@ -806,6 +882,7 @@ static AUDIO_FAST int string_tick(String *s) {
   if(mtx.active && !matrix_own(s))level=level*bound(128+matrix_at(s,MT_LEVEL),0,256)>>7;   /* 1.21 MATRIX Level */
   if(s->vel_gain!=256)level=level*s->vel_gain>>8;                                          /* 1.22 TOUCH Vel>Level */
   if(s->kind==AIR) return DIVK(air_modal_tick(s)*level,32768);
+  if(s->kind>=PHONOGENE)return (concrete_voice_p(s)*level)>>15;   /* 1.27 PIERRE & PIERRE */
   if(s->kind>=SOPRANO)return (riley_voice(s)*level)>>15;   /* 1.25 b2 */
   if(s->kind>=EVENING)return DIVK(motion_sample(s,pad_tick(s))*level,32768);
   if(s->kind>=ORGAN) {
@@ -1604,12 +1681,13 @@ static void app_audio(int32_t *out, uint32_t n) {
   if(mtx.active && mtx.global[MT_PLATE])b.wet=bound(b.wet+mtx.global[MT_PLATE]*50/127,0,100);   /* MATRIX Plate */
   b.hf_coefficient=256-2*knob[CHARACTER][0]; b.saturation=knob[CHARACTER][1];
   b.lf_c=knob[CHAR2][0]*168;b.bump=knob[CHAR2][1];b.hiss=knob[CHAR2][2];b.dropout=knob[CHAR2][3];   /* 1.23 TAPE CHAR 2 */
-  { static const short trim[5]={256,800,505,374,1080};   /* 1.23: each engine near FRIPP's level (+9.9, +5.9, +3.3, +12.5 dB) */
-    b.engine_gain=trim[bound(knob[SOUND][2],0,4)];b.limit=knob[SOUND][2]!=0; }
+  { static const short trim[6]={256,800,505,374,1080,256};   /* 1.23: each engine near FRIPP's level (+9.9, +5.9, +3.3, +12.5 dB) */
+    int e=bound(knob[SOUND][2],0,4);if(e==4)e=5;else if(stock_now())e=4;   /* 1.27: STOCKHAUSEN's voices keep their trim; PIERRE & PIERRE the tape's own level */
+    b.engine_gain=trim[e];b.limit=knob[SOUND][2]!=0; }
   { int t=absolute(rf_mod(RF_TAPE))+(mtx.active?absolute(mtx.global[MT_TAPE])*60/127:0);b.wow=bound(knob[CHARACTER][2]+t,0,100);b.flutter=bound(knob[CHARACTER][3]+t/2,0,100); }
   b.monitor_voice=page==SOUND; b.monitor_mix=page==CHARACTER;
   b.color_mod=rf_mod(RF_COLOR); b.level_mod=rf_mod(RF_LEVEL);
-  if(mtx.active && knob[SOUND][2]==4)b.color_mod=bound(b.color_mod+mtx.voice[0][MT_COLOR]*100/127,-100,100);   /* 1.23: STOCKHAUSEN's voices have no colour of their own: the MATRIX Color shapes the amp, as ROUTING did */
+  if(mtx.active && stock_now())b.color_mod=bound(b.color_mod+mtx.voice[0][MT_COLOR]*100/127,-100,100);   /* 1.23: STOCKHAUSEN's voices have no colour of their own: the MATRIX Color shapes the amp, as ROUTING did */
   { /* SPEED Glide eases the reels to a new speed; Fine trims it by up to 5 %. */
     static int rate_q8;int target=speed_q8[bound(speed_index(),0,96)]*(1000+knob[SPEED][3])*256/1000;
     if(!rate_q8 || !knob[SPEED][2])rate_q8=target;
@@ -1810,7 +1888,7 @@ static const char *value_text(int k, char *s) {
   }
   if (page == SOUND) {
     if (k == 0)
-      return knob[SOUND][2]==4 ? air_voices[bound(v,0,4)] : knob[SOUND][2]==3 ? drones[v] : knob[SOUND][2]==2 ? riley_voices[v] : knob[SOUND][2]==1 ? ambient_voices[v] : voices[v];
+      return knob[SOUND][2]==4 ? concrete_voices[bound(v,0,2)] : knob[SOUND][2]==3 ? (v>=4?air_voices[bound(v-4,0,4)]:drones[v]) : knob[SOUND][2]==2 ? riley_voices[v] : knob[SOUND][2]==1 ? ambient_voices[v] : voices[v];
     if (k == 1) { if (!v) return "0"; s[0] = v > 0 ? '+' : '-'; number(s + 1, absolute(v)); return s; }   /* 1.25 b2 Tone */
   }
   if (page == SCALE) return k == 0 ? mode_names[v] : tonic_names[v];
@@ -1943,21 +2021,23 @@ static void intro_reel(int cx,int cy,int pack,unsigned turn,unsigned k){
 }
 static void boot_draw(unsigned ms) {
   unsigned k=intro_ease(ms,650)*(255-intro_ease(ms>4050?ms-4050:0,550))/255;
-  unsigned title=k*intro_ease(ms>2600?ms-2600:0,700)/255;
-  enum { RX=62, PX=178, TY=96, WY=126, PASS=1000 };
+  unsigned out=255-intro_ease(ms>4050?ms-4050:0,550);
+  enum { RX=62, PX=178, TY=72, WY=98, PASS=1000, TRACE=34 };
   unsigned t=ms<4000?ms:4000;
-  cv_begin(240,146,0);
-  /* reels: the left one empties, the right one fills */
+  /* 1.27 the title on top: Mario Texture's / TIMELAG */
+  uint16_t ink[16];
+  for(unsigned i=0;i<16;i++)ink[i]=swap16(RGB(250*k*i/(255*15),228*k*i/(255*15),196*k*i/(255*15)));
+  cv_begin(TOP_W,TOP_H,0);unpack_intro(title_top,ink,TOP_W*TOP_H);cv_blit(0,2);
+  /* the tape: the left reel empties, the right one fills */
+  cv_begin(240,106,0);
   int grow=(int)(t*7/4000);
-  intro_reel(32,38,21-grow,(unsigned)t*0x00C00000u,k);
-  intro_reel(208,38,14+grow,(unsigned)t*0x00C00000u,k);
-  /* the tape and its two heads */
+  intro_reel(32,30,21-grow,(unsigned)t*0x00C00000u,k);
+  intro_reel(208,30,14+grow,(unsigned)t*0x00C00000u,k);
   uint16_t tape=dim(150,96,48,k),metal=dim(170,160,140,k);
-  cv_line(32,38+21-grow,RX-4,TY,tape);cv_line(RX-4,TY,PX+4,TY,tape);cv_line(PX+4,TY,208,38+14+grow,tape);
-  cv_line(32,39+21-grow,RX-4,TY+1,tape);cv_line(RX-4,TY+1,PX+4,TY+1,tape);cv_line(PX+4,TY+1,208,39+14+grow,tape);
-  for(int x=RX+(int)(t/12%10);x<PX;x+=10)cv_rect(x,TY,2,2,dim(210,150,80,k));   /* the tape moving */
+  cv_line(32,30+21-grow,RX-4,TY,tape);cv_line(RX-4,TY,PX+4,TY,tape);cv_line(PX+4,TY,208,30+14+grow,tape);
+  cv_line(32,31+21-grow,RX-4,TY+1,tape);cv_line(RX-4,TY+1,PX+4,TY+1,tape);cv_line(PX+4,TY+1,208,31+14+grow,tape);
+  for(int x=RX+(int)(t/12%10);x<PX;x+=10)cv_rect(x,TY,2,2,dim(210,150,80,k));
   cv_rect(RX-6,TY+3,12,8,metal);cv_rect(PX-6,TY+3,12,8,metal);
-  /* the passes so far; the wire back from PLAY to RECORD, with this pass's signal on it */
   int passes=t<300?0:1+(int)((t-300)/PASS);if(passes>5)passes=5;
   unsigned in_pass=t<300?0:(t-300)%PASS;
   uint16_t wire=dim(200,110,50,k);
@@ -1968,31 +2048,42 @@ static void boot_draw(unsigned ms) {
     if(pos<WY-TY-11){x=PX;y=TY+11+pos;}else if(pos<WY-TY-11+PX-RX){x=PX-(pos-(WY-TY-11));y=WY;}else{x=RX;y=WY-(pos-(WY-TY-11)-(PX-RX));}
     disc(x,y,2,dim(255,214,120,k));disc(x,y,1,dim(255,250,220,k));
   }
-  if(passes && in_pass<160 && passes<=5)disc(RX,TY+1,3+(int)(160-in_pass)/40,dim(255,200,110,k*(160-in_pass)/160));   /* a new layer written */
-  /* the accumulating trace above the tape: one sine per pass, each a little detuned and delayed, summed */
-  int scroll=(int)(t/8),prev=50;
+  if(passes && in_pass<160)disc(RX,TY+1,3+(int)(160-in_pass)/40,dim(255,200,110,k*(160-in_pass)/160));
+  int scroll=(int)(t/8),prev=TRACE;
   for(int x=RX+6;x<PX-6;x++){
-    int edge=x-RX-6<16?x-RX-6:PX-6-x<16?PX-6-x:16;   /* the ends fade */
-    int sum=0;
+    int edge=x-RX-6<16?x-RX-6:PX-6-x<16?PX-6-x:16,sum=0;
     for(int p=0;p<passes;p++){
       unsigned ph=(unsigned)(x+scroll)*(0x04000000u+(unsigned)p*0x01300000u)+(unsigned)p*0x30000000u;
-      int part=sinus(ph)*(15-2*p)/127;
+      int part=sinus(ph)*(13-2*p)/127;
       sum+=part;
-      cv_pset(x,50+part*edge/16,dim(150,76,36,k*(passes-p)/(passes+1)));   /* each pass, faint */
+      cv_pset(x,TRACE+part*edge/16,dim(150,76,36,k*(passes-p)/(passes+1)));
     }
-    if(passes){int y=50+sum*40/(absolute(sum)+30)*edge/16;   /* a tape saturates softly */
+    if(passes){int y=TRACE+sum*34/(absolute(sum)+30)*edge/16;   /* a tape saturates softly */
       if(x>RX+6){cv_line(x-1,prev-1,x,y-1,dim(255,214,130,k));cv_line(x-1,prev,x,y,dim(255,184,84,k));}
       cv_pset(x,y+1,dim(190,110,46,k));prev=y;}
   }
-  lettering(RX,TY+14,"REC",dim(190,176,150,k),0);lettering(PX,TY+14,"PLAY",dim(190,176,150,k),0);
-  if(title>128)lettering(120,2,MT_BUILD,dim(124,128,122,title),0);
-  cv_blit(0,2);
-  /* the title */
-  uint16_t ink[16];
-  for(unsigned i=0;i<16;i++)ink[i]=swap16(RGB(250*title*i/(255*15),228*title*i/(255*15),196*title*i/(255*15)));
-  cv_begin(TITLE_W,TITLE_H,0);
-  unpack_intro(title_art,ink,TITLE_W*TITLE_H);
-  cv_blit(0,148);
+  lettering(RX-22,TY+3,"REC",dim(190,176,150,k),0);lettering(PX+24,TY+3,"PLAY",dim(190,176,150,k),0);
+  if(ms>1500)lettering(214,92,MT_BUILD,dim(124,128,122,k),0);
+  cv_blit(0,54);
+  /* ACCUMULATOR: one letter after another, each dropping into place as the tape goes round */
+  cv_begin(ACC_W,ACC_H,0);
+  for(int i=0;i<ACC_LETTERS;i++){
+    int t0=600+i*240;if((int)ms<t0)break;
+    unsigned a=intro_ease(ms-(unsigned)t0,260)*out/255;int drop=(int)(255-intro_ease(ms-(unsigned)t0,260))*8/255;
+    uint16_t amber[16];
+    for(unsigned v=0;v<16;v++)amber[v]=swap16(RGB(255*a*v/(255*15),188*a*v/(255*15),96*a*v/(255*15)));
+    for(int y=0;y+drop<ACC_H;y++)for(int x=accum_x[2*i];x<accum_x[2*i+1];x++){
+      unsigned v=accum[(y*ACC_W+x)>>1];v=x&1?v&15:v>>4;
+      if(v)cv_px[(y+drop)*ACC_W+x]=amber[v];
+    }
+  }
+  cv_blit(0,162);
+  /* the MTXT badge, last */
+  unsigned b=ms>3000?intro_ease(ms-3000,500)*out/255:0;
+  cv_begin(LOGO_W,LOGO_W,0);
+  if(b)for(int i=0;i<LOGO_W*LOGO_W;i++){unsigned c=mtxt_logo[i];
+    cv_px[i]=swap16(RGB(((c>>11)<<3)*b/255,(((c>>5)&63)<<2)*b/255,((c&31)<<3)*b/255));}
+  cv_blit(100,200);
 }
 
 /* The operating display uses the unlettered signal diagram from the intro.
@@ -2248,6 +2339,9 @@ static void header_row(const char *pg,const char *eng,const char *slot,const cha
   unsigned fp=95,fe=95;int wp=ptext_w(pg,fp),we=ptext_w(eng,fe),room=right-6-8;
   if(wp+we>room){fp=0;wp=ptext_w(pg,fp);}
   if(wp+we>room){fe=0;we=ptext_w(eng,fe);}
+  char shortname[24];                              /* 1.27: a pair too long for this page: "ELIANE & K." */
+  if(wp+we>room){int i=0,amp=-1;for(;eng[i] && i<20;i++){shortname[i]=eng[i];if(eng[i]=='&')amp=i;}
+    if(amp>0 && eng[amp+1] && eng[amp+2]){shortname[amp+3]='.';shortname[amp+4]=0;eng=shortname;we=ptext_w(eng,fe);}}
   panel_text(-6,fp?0:2,pg,RGB(215,192,159),240,fp);
   int gap_l=6+wp+8, cx=(gap_l+right)/2;if(cx-we/2<gap_l)cx=gap_l+we/2;
   panel_text(cx,fe?0:2,eng,gold,we+1,fe);
@@ -2360,7 +2454,7 @@ static void draw(void) {
     if(page==MIDI){char c[24]="CPU ";number(c+4,(int)(audio_load_peak_q8*100u/256u));
       unsigned k=0;while(c[k])k++;c[k++]='%';c[k++]=' ';c[k++]=' ';c[k]=0;
       if(governor_hits){c[k++]='-';number(c+k,(int)governor_hits);}
-      lettering(120,104,c,audio_load_peak_q8>230u?gold:silver,0);lettering(120,4,"TIME LAG " MT_BUILD,metal,0);audio_load_peak_q8=audio_load_peak_q8*63u/64u;}
+      lettering(120,104,c,audio_load_peak_q8>230u?gold:silver,0);lettering(120,4,"TIMELAG " MT_BUILD,metal,0);audio_load_peak_q8=audio_load_peak_q8*63u/64u;}
 #endif
     const char *status=page==MIDI?(beat_ms && knob[MIDI][2]?"CLOCK LOCKED":"MIDI INPUT"):
                        page==CHARACTER?"TAPE CHARACTER":page==LIGHTS?(latch_armed?"HOLD ON":"KEYS AND HOLD"):"SYSTEM MIDI PORTS";
@@ -2526,7 +2620,7 @@ static void apply_events(void) {
     if (panic) {wifi_note=-1;wifi_gate_previous=0;pedal_cc=0;reader=writer;phrase_size=0;for(int i=0;i<128;i++)phrase_count[i]=0;}
     panic = 0;
   }
-  int picking=knob[SOUND][2]!=4 && knob[ARP][0]!=0;
+  int picking=!stock_now() && knob[ARP][0]!=0;
   if(phrase_enabled!=picking){
     phrase_reset();phrase_enabled=picking;
     if(picking)phrase_start();
@@ -2737,7 +2831,16 @@ static void set_control(int k,int v) {
   
   int old_kind=voice_kind();
   knob[page][k]=bound(v,knob_lo(page,k),page==SOUND && !k && knob[SOUND][2]==1?11:knob_hi(page,k));
-  if(page==SOUND && !k && knob[SOUND][2]==4){static const unsigned char excite[5]={0,2,0,0,0};knob[RING][2]=excite[bound(knob[SOUND][0],0,4)];}   /* 1.23 b2: each STOCKHAUSEN voice starts with its excitation */
+  if(page==SOUND && !k && stock_now()){static const unsigned char excite[5]={0,2,0,0,0};knob[RING][2]=excite[stock_v()];}   /* 1.23 b2: each STOCKHAUSEN voice starts with its excitation */
+  if(page==SOUND && !k && knob[SOUND][2]==3 && (old_kind==AIR)!=(voice_kind()==AIR)){   /* 1.27 ELIANE <-> KARLHEINZ: each keeps its own
+                                                    TIMBRE and ENV, as when they were two engines */
+    int from=old_kind==AIR,to=!from;
+    for(int i=0;i<4;i++){pair_keep[from][i]=(signed char)knob[TIMBRE][i];pair_keep[from][4+i]=(signed char)knob[ENV][i];}pair_kept|=1u<<from;
+    if(pair_kept>>to&1u)for(int i=0;i<4;i++){knob[TIMBRE][i]=pair_keep[to][i];knob[ENV][i]=pair_keep[to][4+i];}
+    else if(to){knob[TIMBRE][0]=0;knob[TIMBRE][1]=4;knob[TIMBRE][2]=knob[TIMBRE][3]=0;knob[ENV][0]=24;knob[ENV][2]=100;knob[ENV][3]=55;}
+    else{knob[TIMBRE][0]=knob[TIMBRE][1]=4;knob[TIMBRE][2]=knob[TIMBRE][3]=0;knob[ENV][0]=88;knob[ENV][2]=100;knob[ENV][3]=85;}
+    return;
+  }
   if(page==SOUND && !k && voice_kind()!=old_kind){  /* a different voice: its extra TIMBRE knobs start from their defaults */
     if(new_timbre_kind(voice_kind()))knob[TIMBRE][2]=knob[TIMBRE][3]=0;
     else if(new_timbre_kind(old_kind))knob[TIMBRE][2]=knob[TIMBRE][3]=4;
@@ -2862,7 +2965,7 @@ static int knob_hi(int p,int k){
   int e=knob[SOUND][2];
   {int tp,tk;if(mirror(p,k,&tp,&tk))return knob_hi(tp,tk);}
   if(p==ARP && !k && e)return 4;
-  if(p==SOUND && !k)return e==1?ENO_VOICES-1:e==4?4:e==2?8:e?3:4;   /* 1.26 b3: nine RILEY voices */   /* 1.25 b2: eight RILEY voices */   /* 1.24: five FRIPP voices */   /* 1.23 b2: five STOCKHAUSEN voices */
+  if(p==SOUND && !k)return e==1?ENO_VOICES-1:e==4?2:e==3?8:e==2?10:4;   /* 1.27: pairs */   /* 1.26 b3: nine RILEY voices */   /* 1.25 b2: eight RILEY voices */   /* 1.24: five FRIPP voices */   /* 1.23 b2: five STOCKHAUSEN voices */
   if(p==ART && k>=2 && e)return k==2?12:1;
   if(p==MATRIX)return k==0?MT_SLOTS-1:k==1?3:k==2?MT_COUNT-1:63;
   if(p==MLFO && k<2)return 15;
@@ -2878,15 +2981,15 @@ static int page_available(int p,int engine){
   switch(p){
     case TIMBRE:return engine!=0;
     case MOTION:return engine==1 && MOTION_KIND(voice_kind());   /* 1.22 b5 */
-    case FEEL:return engine>0 && engine<4;
+    case FEEL:return engine>0 && !(engine==knob[SOUND][2] && stock_now());
     case NOTE_FX:return engine==1;              /* 1.25 b2: HEAD 2 on every engine */
     case PICK_ART:return engine==0;
     case MATRIX:case MLFO:return engine!=0;   /* 1.21: every engine but FRIPP */
     case LFO2:case ROUTE:return engine==0;     /* 1.22 b5: FRIPP only (the others use the MATRIX) */
     case GUITAR:return engine==0;              /* 1.23 */
     case EQ:return 0;                         /* 1.22: no EQ (its bytes keep TOUCH in the programs) */
-    case RING:return engine==4;
-    case ARP:return engine!=4;
+    case RING:return engine==3 && engine==knob[SOUND][2] && stock_now();
+    case ARP:return !(engine==knob[SOUND][2] && stock_now());
     default:return 1;
   }
 }
@@ -2973,7 +3076,7 @@ static void app_step(void) {
     int e=knob[SOUND][2];
     page = page==SOUND ? (e ? TIMBRE : GUITAR) :
            page==GUITAR || page==RING || page==NOTE_FX ? HEAD2 :
-           page==TIMBRE ? (e==4 ? RING : page_available(MOTION,e) ? MOTION : e==1 ? NOTE_FX : HEAD2) :
+           page==TIMBRE ? (stock_now() ? RING : page_available(MOTION,e) ? MOTION : e==1 ? NOTE_FX : HEAD2) :
            page==MOTION ? (e==1 ? NOTE_FX : HEAD2) : SOUND;   /* from HEAD 2 or any other page: INSTRUMENT */
   }
   if (edge & (1u << BTN_SEL)){if(page==LFO)vib_on=!vib_on;else page=page==ART?SCALE:ART;}

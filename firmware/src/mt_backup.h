@@ -40,8 +40,8 @@ static int valid_backup(void) {
       if((pg==SCALE && k>=2)||(pg==OFF_TAPE && k>0)||(pg==SOUND && (k==1||k==3)))continue;   /* 1.25 b2: FRIPP's drive and the loop mode live there */
       if(pg==ART && p->values[1][2]==1 && k==2 && v>=128 && v<=208)continue;
       if(pg==ARP && !k && p->values[1][2]>=2)hi=4;
-      if(pg==SOUND && k==2)hi=3; /* STOCKHAUSEN uses a legacy-safe RADIGUE record. */
-      if(pg==SOUND && k==0 && p->values[1][2])hi=p->values[1][2]==1 || p->values[1][2]==2?8:3;   /* 1.26 b3: RILEY has nine voices */
+      if(pg==SOUND && k==2)hi=4; /* 1.27: STOCKHAUSEN is stored in ELIANE & KARLHEINZ (3); 4 is PIERRE & PIERRE */
+      if(pg==SOUND && k==0 && p->values[1][2])hi=p->values[1][2]==1 || p->values[1][2]==3?8:p->values[1][2]==2?10:p->values[1][2]==4?2:4;   /* 1.27 */
       if(!(p->vibrato&128) && ((pg==SOUND && k==2)||(pg==HOME && k==0)))continue;
       if(v<minimum[pg][k] || v>hi)return 0;
     }

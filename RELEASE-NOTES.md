@@ -1,4 +1,23 @@
-# Time Lag Accumulator (formerly Mariotronics) release notes
+# Timelag Accumulator (formerly Mariotronics) release notes
+
+## 1.27 beta 1 (FM-1_905), test build: Timelag Accumulator, the engines in pairs
+
+FRIPP's factory programs play sample for sample as in 1.26.1, and so do all 64 factory programs (the STOCKHAUSEN ones included, now inside ELIANE & KARLHEINZ).
+
+* **New name: Timelag Accumulator.** Bluetooth name "Timelag"; build files timelag-1.27-b1.fwsc and Timelag_1.27-b1.html.
+* **New start-up:** "Mario Texture's" small and **TIMELAG** large on top, the two tape machines in the middle, and **ACCUMULATOR** at the bottom, one letter after another dropping into place. The small MTXT badge appears at the bottom centre.
+* **Engines in pairs** (ALGORITHM): FRIPP, ENO, PAULINE & TERRY, ELIANE & KARLHEINZ, PIERRE & PIERRE. "Fripp & Eno" is the name of the tape system. A page too narrow for the full name shows "ELIANE & K.".
+* **PAULINE & TERRY** (ex RILEY): Riley's eleven voices plus two by Pauline Oliveros:
+  * **ACCORD.**: free reeds with a musette rank a few cents sharp and a 16 ft rank an octave below, and the slow push and pull of the bellows. TIMBRE: 16 Ft, Bellows, Musette, Air.
+  * **CISTERN**, after Deep Listening (the Fort Worden cistern): the partials bloom one after another, with the slow beating of their echoes. TIMBRE: Depth, Bloom, Shimmer, Air.
+* **ELIANE & KARLHEINZ** (ex RADIGUE + STOCKHAUSEN): voices 1-4 are Radigue's drones (Beating, Sub, Veil, Fifth); voices 5-9 are Stockhausen's (Field, Tam-tam, Bells, Studie II, Wood), with RING MOD and the receiver as before. Each half keeps its own TIMBRE and ENV while you turn between them. Saved STOCKHAUSEN programs (1.26 and earlier) open on Field or on their own voice; factory programs P53-P60 sound as before.
+* **PIERRE & PIERRE** (new, Schaeffer and Henry, musique concrète): the keyboard plays **the recorded loop itself**. Record a sound first (EXT. SIGNAL with the USB microphone, or anything played), then:
+  * **PHONO.** (Schaeffer's phonogène): the tape from Start at the key's speed, C4 = as recorded, an octave up twice as fast. Drift = the machine's wow.
+  * **SILLON** (sillon fermé, the closed groove): a loop of 20 to about 470 ms from Start (Groove), round and round.
+  * **PORTE** (after Henry's *Variations pour une porte et un soupir*): the tape, jumping to another place now and then (Jumps: every 2 s down to about 0.1 s).
+  * TIMBRE: Start (0-8, ninths of the loop), Drift / Groove / Jumps, Reverse (4 and up play backwards), Muffle (0 = open). The TIMBRE page draws the loop with Start, the groove and where each voice is playing; with no loop it says to record a sound first.
+* Not yet tried on an FM-1: the new voices, the start-up, the engine pairs. Memory: image 556416 of 581564 B, RAM 98208 of 98304 B, pool 344004 of 344064 B.
+
 
 ## 1.26.1 (FM-1_904): the official 1.26
 

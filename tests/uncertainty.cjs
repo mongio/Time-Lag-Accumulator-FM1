@@ -7,7 +7,7 @@ async function run(engine,target,depth,backup,second){
   w.init();let ms=0;
   function tick(){w.step(ms+=6);return new Int32Array(w.memory.buffer,w.audio(),512);}
   function press(k){w.button(k,1);tick();w.button(k,0);tick();}
-  if(!backup){w.enc(1,engine);tick();}
+  if(!backup){w.enc(1,engine===5?3:engine);tick();if(engine===5){press(6);w.set_param(0,4);tick();}}   /* 1.27: 5 = STOCKHAUSEN, ELIANE & KARLHEINZ voice 5 */
   press(5);assert.equal(w.page(),10);
   const vib=w.state()&512;press(3);assert.notEqual(w.state()&512,vib);press(3);
   const MT=[10,2,6,15,7,9,8,14,16];             /* 1.22 b5: route targets 0-8 as MATRIX targets (Timbre, Color, Level, Bend, Filter, Tape, Plate, Arp, Density) */
@@ -35,12 +35,12 @@ async function run(engine,target,depth,backup,second){
   return {hash,store:new Uint8Array(w.memory.buffer,w.store(),w.store_len()).slice()};
 }
 (async()=>{
- for(let e=0;e<5;e++){const base=await run(e,0,0);
+ for(const e of [0,1,2,3,5]){const base=await run(e,0,0);   /* 1.27: PIERRE & PIERRE (4) plays the tape: silent here */
    for(let d=0;d<4;d++){const mod=await run(e,d,-94);assert.notEqual(base.hash,mod.hash,'engine '+e+' target '+d);
      if(d===1)await run(e,d,-94,mod.store);}}
- for(const e of [1,2,4]){const base=await run(e,0,0,null,[4,0]);
+ for(const e of [1,2,5]){const base=await run(e,0,0,null,[4,0]);
    for(const t of [4,6,7,8]){   /* Tape (5) acts on the reels: not heard in this short window */
-     const engine=t>=7 && e===4?1:e, ref=engine===e?base:await run(engine,0,0,null,[t,0]);
+     const engine=t>=7 && e===5?1:e, ref=engine===e?base:await run(engine,0,0,null,[t,0]);
      const mod=await run(engine,0,0,null,[t,t===8?-90:90]);assert.notEqual(ref.hash,mod.hash,'engine '+engine+' second route target '+t);}}
  console.log('All four RF targets change rendered audio on all five engines (FRIPP: ROUTING; the others: MATRIX slots from the Wi-Fi). Signed routes recalled after reboot. Filter, Plate, Arp Rate and Density act through the second route.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

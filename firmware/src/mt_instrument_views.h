@@ -340,6 +340,21 @@ static void instrument_diagram(void){
     }
     return;
   }
+  if(kind>=PHONOGENE){                           /* 1.27 PIERRE & PIERRE: the loop as a waveform, where the voice starts, its groove */
+    lettering(120,6,concrete_voices[kind-PHONOGENE],gold,0);
+    if(!has_loop){lettering(120,52,"RECORD A SOUND FIRST",silver,0);lettering(120,70,"EXT. SIGNAL: USB MIC, THEN REC",metal,0);}
+    else{
+      unsigned len=length,start=(unsigned)((unsigned long long)len*(unsigned)a/9u);
+      for(int x=0;x<216;x++){unsigned at=(unsigned)((unsigned long long)len*(unsigned)x/216u),to=(unsigned)((unsigned long long)len*(unsigned)(x+1)/216u);
+        int hi=0;for(unsigned i=at;i<to;i+=8){int v=absolute(tape[i]);if(v>hi)hi=v;}
+        int h=hi*34/32768;cv_line(12+x,72-h,12+x,72+h,(unsigned)x*len/216u>=start?gold:metal);}
+      int sx=12+(int)((unsigned long long)start*216u/len);cv_line(sx,34,sx,110,RGB(222,75,66));
+      if(kind==SILLON){unsigned g=(294u<<(b/2))*(b&1?3u:2u)/2u;int w=(int)((unsigned long long)g*216u/len);if(w<1)w=1;cv_rect(sx,34,w,4,RGB(222,75,66));}
+      for(int j=0;j<4;j++)if(strings[j].active && strings[j].kind>=PHONOGENE){int px=12+(int)((unsigned long long)(strings[j].sample_pos>>12)*216u/len);cv_rect(px,108,2,6,silver);}
+    }
+    lettering(70,119,timbre_labels[kind-PIANO][0],silver,0);lettering(172,119,timbre_labels[kind-PIANO][1],silver,0);
+    return;
+  }
   lettering(120,6,kind>=SOPRANO?riley_voices[4+kind-SOPRANO]:kind>=BEATING?drones[kind-BEATING]:kind>=ORGAN?riley_voices[kind-ORGAN]:ambient_voices[kind-PIANO],gold,0);
   if(kind==ORGAN || kind==REED_ORGAN){
     photo_region(4,0,31,240,82);

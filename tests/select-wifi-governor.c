@@ -23,16 +23,16 @@ static void test_navigation(void){
     for(int p=0;p<=PAGE_COUNT;p++){
       int expected=1;
       switch(p){
-        case RING:expected=e==4;break;
+        case RING:expected=0;break;                     /* 1.27: STOCKHAUSEN is ELIANE & KARLHEINZ's voices 5-9 (tested apart) */
         case TIMBRE:expected=e!=0;break;
         case MOTION:expected=e==1;break;               /* 1.22 b5: ENO's piano, glass, choir, sampled, bowed only */
-        case FEEL:expected=e>=1 && e<=3;break;
+        case FEEL:expected=e>=1;break;
         case LFO2:case ROUTE:expected=e==0;break;      /* 1.22 b5: in the MATRIX outside FRIPP */
         case GUITAR:expected=e==0;break;               /* 1.23: FRIPP's GUITAR */
         case NOTE_FX:expected=e==1;break;               /* 1.25 b2: HEAD 2 on every engine */
         case MATRIX:case MLFO:expected=e!=0;break;      /* 1.21: every engine but FRIPP */
         case PICK_ART:expected=e==0;break;
-        case ARP:expected=e!=4;break;
+        case ARP:expected=1;break;
         case SOUND:expected=1;break;                  /* 1.23 b2: STOCKHAUSEN too */
         case EQ:expected=0;break;                     /* 1.22: no EQ */               /* STOCKHAUSEN: EDIT opens TIMBRE and RING */
       }
@@ -42,7 +42,7 @@ static void test_navigation(void){
     turn(12*n-1);assert(screen()==ERASE);            /* anticlockwise from HOME: SEQ's last page (1.24: the tape pages) */
     turn(1);assert(screen()==HOME);
     /* clockwise follows the buttons: bottom row HOME SAVE ARP, then top row FX SEL ENV LFO EDIT GLO */
-    assert(cycle[0]==HOME && cycle[1]==LEVELS && cycle[2]==PAGE_COUNT && cycle[3]==(e==4?COMP:ARP));   /* 1.24: LEVELS after HOME */
+    assert(cycle[0]==HOME && cycle[1]==LEVELS && cycle[2]==PAGE_COUNT && cycle[3]==ARP);   /* 1.24: LEVELS after HOME */
     static const int firsts[]={COMP,ART,ENV,TOUCH,LFO,SOUND,EXT_SIGNAL,SPEED};
     int last=0;
     for(unsigned f=0;f<sizeof firsts/sizeof*firsts;f++){
@@ -298,11 +298,11 @@ static void test_123(void){
 /* 1.23 b2: five STOCKHAUSEN voices, all sounding and all different; GUITAR leaves with FRIPP */
 static void test_123b2(void){
   static int32_t audio[512];
-  switch_engine(0);page=GUITAR;switch_engine(4);assert(page==SOUND);
+  switch_engine(0);page=GUITAR;switch_engine(3);assert(page==SOUND);   /* 1.27: STOCKHAUSEN = ELIANE & KARLHEINZ 5-9 */
   page=SOUND;unsigned hashes[5];
   for(int v=0;v<5;v++){
     for(int i=0;i<4;i++)strings[i].active=0;
-    set_control(0,v);assert(knob[SOUND][0]==v);if(v==1)assert(knob[RING][2]==2);
+    set_control(0,v+4);assert(knob[SOUND][0]==v+4 && voice_kind()==AIR);if(v==1)assert(knob[RING][2]==2);
     post(EV_NOTE,57,110);unsigned h=0;long e=0;
     for(int b=0;b<200;b++){app_audio(audio,256);for(int i=0;i<512;i++){h=h*31u+(unsigned)audio[i];e+=audio[i]<0?-audio[i]:audio[i];}}
     post(EV_OFF,57,0);for(int b=0;b<300;b++)app_audio(audio,256);
@@ -534,8 +534,44 @@ static void test_126b3(void){
   assert(SM->count==0);
   set_control(0,0);switch_engine(0);recall_program(0);
 }
+/* 1.27: PAULINE & TERRY's ACCORD. and CISTERN, PIERRE & PIERRE on the tape, an old STOCKHAUSEN program */
+static long play_note(unsigned *hash){            /* the voice itself, apart from whatever else sounds */
+  static int32_t audio[512];for(int i=0;i<4;i++)strings[i].active=0;
+  post(EV_NOTE,60,110);app_audio(audio,8);unsigned h=0;long e=0;
+  for(int n=0;n<44100;n++)for(int i=0;i<4;i++)if(strings[i].active){int v=string_tick(&strings[i]);h=h*31u+(unsigned)v;e+=v<0?-v:v;}
+  post(EV_OFF,60,0);for(int b=0;b<300;b++)app_audio(audio,256);
+  if(hash)*hash=h;return e;
+}
+static void test_127(void){
+  switch_engine(2);page=SOUND;
+  set_control(0,9);assert(voice_kind()==ACCORDION);{ char t[16];assert(!strcmp(value_text(0,t),"ACCORD.")); }
+  unsigned h1,h2;assert(play_note(&h1)>200000);
+  set_control(0,10);assert(voice_kind()==CISTERN);assert(play_note(&h2)>100000 && h1!=h2);
+  set_control(0,0);
+  /* ELIANE & KARLHEINZ: 0-3 drones, 4-8 the old STOCKHAUSEN voices */
+  switch_engine(3);page=SOUND;set_control(0,3);assert(!stock_now());set_control(0,6);assert(stock_now() && stock_v()==2);
+  { char t[16];assert(!strcmp(value_text(0,t),air_voices[2])); }
+  set_control(0,0);
+  /* PIERRE & PIERRE: silent without a loop, the tape at C4 with one */
+  switch_engine(4);page=SOUND;
+  unsigned saved_has=has_loop,saved_len=length;has_loop=0;
+  for(int v=0;v<3;v++){set_control(0,v);assert(voice_kind()==PHONOGENE+v);assert(play_note(0)==0);}
+  length=TAPE_RATE*2;has_loop=1;for(unsigned i=0;i<CAPACITY;i++)tape[i]=(int16_t)(sinus(i*0x00800000u)*64);
+  unsigned hh[3];for(int v=0;v<3;v++){set_control(0,v);assert(play_note(&hh[v])>200000);for(int w=0;w<v;w++)assert(hh[w]!=hh[v]);}
+  page=SOUND;set_control(0,0);page=TIMBRE;set_control(2,5);page=SOUND;{unsigned hr;assert(play_note(&hr)>200000 && hr!=hh[0]);}
+  page=TIMBRE;set_control(2,0);page=SOUND;
+  for(unsigned i=0;i<CAPACITY;i++)tape[i]=0;has_loop=saved_has;length=saved_len;
+  /* an old STOCKHAUSEN program (engine 3, voice 0, the marker) opens as ELIANE & KARLHEINZ voice 5 */
+  switch_engine(3);page=SOUND;set_control(0,6);page=TIMBRE;set_control(2,3);
+  { Patch p;capture_patch(&p);assert(p.values[1][2]==3 && p.values[12][1]>=128);
+    p.values[1][0]=0;                         /* as the older firmware stored it */
+    set_control(2,0);page=SOUND;set_control(0,1);apply_patch(&p);assert(knob[SOUND][0]==4 && stock_now());
+    capture_patch(&p);set_control(0,1);apply_patch(&p);assert(knob[SOUND][0]==4); }
+  page=SOUND;set_control(0,0);
+  switch_engine(0);page=HOME;
+}
 int main(void){
-  web_init();test_navigation();test_safety();test_wifi();test_ext_signal();test_matrix();test_touch();test_b5();test_123();test_123b2();test_124_fripp();test_125();test_125b2();test_125b3();test_125b4();test_126();test_126b3();
+  web_init();test_navigation();test_safety();test_wifi();test_ext_signal();test_matrix();test_touch();test_b5();test_123();test_123b2();test_124_fripp();test_125();test_125b2();test_125b3();test_125b4();test_126();test_126b3();test_127();
   puts("MIDI LEARN, SMK-25 profile; EXT. SIGNAL source, gain, paths and gate; encoder cycles, Wi-Fi gates, quantized pitches, ownership, presets and 90/95% load thresholds passed.");
   return 0;
 }

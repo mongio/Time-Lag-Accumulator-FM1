@@ -34,9 +34,9 @@ async function boot(saved){
   b.go(5,32);b.w.set_param(0,1);   // 1.22 b5: LFO opens LFO, then MATRIX (LFO 2 only in FRIPP)
   assert.equal(b.w.param(1),0);assert.equal(b.w.param(2),1);assert.equal(b.w.param(3),7,'matrix slot recalled after reboot');
   b.press(5);assert.equal(b.w.param(0),7,'LFO A rate recalled');
-  // Factory: P41 is RADIGUE with a matrix, P53 STOCKHAUSEN, P17 ENO, P01 FRIPP
+  // Factory: P41 is RADIGUE with a matrix, P53 STOCKHAUSEN (1.27: ELIANE & KARLHEINZ), P17 ENO, P01 FRIPP
   let f=await boot();f.tick(50);
-  for(const [slot,eng] of [[0,0],[16,1],[32,2],[40,3],[52,4],[60,0]]){f.select(slot);f.tick(3);assert.equal(f.w.state()>>12&7,eng,'P'+(slot+1)+' engine');   /* 1.25 b2: INSTRUMENT K3 is Transp. */}
+  for(const [slot,eng] of [[0,0],[16,1],[32,2],[40,3],[52,3],[60,0]]){f.select(slot);f.tick(3);assert.equal(f.w.state()>>12&7,eng,'P'+(slot+1)+' engine');   /* 1.25 b2: INSTRUMENT K3 is Transp. */}
   f.select(40);f.tick(3);f.go(5,32);f.w.set_param(0,0);assert.equal(f.w.param(2),1,'P41 routes LFO A to Beat');
   // Beta 7: engine change keeps the plate and tape; OFF-TAPE is global (kept across presets); filter POST types
   let g=await boot();g.tick(50);
