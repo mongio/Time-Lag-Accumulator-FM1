@@ -1,6 +1,6 @@
 # Mariotronics release notes
 
-## 1.26.1 (FM-1_904)
+## 1.26.1 (FM-1_904): the official 1.26
 
 * **TAPE ECHO steadier:** with two or three heads the repeats were fed back too strongly (three heads ran away already at Intensity 4) and an 8-bit rounding let the loop drift off centre; the wow on the heads was a 4 Hz warble. Now the heads' sum is fed back scaled by the square root of how many play (one head runs away past 8, three past 5.5), the loop has no DC, and the wow is a slow 0.5 Hz.
 * The Soundmaker voice is called SOUNDMKR on the display (RILEY, the last voice).
