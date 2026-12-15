@@ -1,4 +1,4 @@
-const targetIdentity='FM-1_906';
+const targetIdentity='FM-1_907';
 const isFm1=id=>id.model==='FM-1'||id.model==='ota-FM-1';
 let servicing=false;
 async function service(status,action){
@@ -24,7 +24,7 @@ $('install').onclick=()=>service('installNote',async msg=>{
   const {dev,up}=await usbDevice();
   const loader=dev.id.model==='ota-FM-1';
   const identity=dev.name+' · '+dev.id.text;
-  msg.textContent=identity+' → Mariotronics 1.25 beta 2 · '+targetIdentity;
+  msg.textContent=identity+' → Timelag Accumulator __VER_NAME__ · '+targetIdentity;
   const leave=e=>{e.preventDefault();e.returnValue='';};
   let lock,paused=false;
   try{
@@ -65,7 +65,7 @@ async function presetConnection(){
     },commit(){localStorage.setItem('mt.programBank.v1',btoa(String.fromCharCode(...store)));}};
   }
   const {dev}=await usbDevice();
-  if(dev.id.text!==targetIdentity && dev.id.text!=="FM-1_905" && dev.id.text!=="FM-1_904" && dev.id.text!=="FM-1_903" && dev.id.text!=="FM-1_902" && dev.id.text!=="FM-1_901" && dev.id.text!=="FM-1_900" && dev.id.text!=="FM-1_899" && dev.id.text!=="FM-1_898" && dev.id.text!=="FM-1_897" && dev.id.text!=="FM-1_896" && dev.id.text!=="FM-1_895" && dev.id.text!=="FM-1_894" && dev.id.text!=="FM-1_893" && dev.id.text!=="FM-1_892" && dev.id.text!=="FM-1_891" && dev.id.text!=="FM-1_890" && dev.id.text!=="FM-1_889" && dev.id.text!=="FM-1_888" && dev.id.text!=="FM-1_887" && dev.id.text!=="FM-1_886" && dev.id.text!=="FM-1_885" && dev.id.text!=="FM-1_884" && dev.id.text!=="FM-1_883" && dev.id.text!=="FM-1_882" && dev.id.text!=="FM-1_881" && dev.id.text!=="FM-1_880" && dev.id.text!=="FM-1_879" && dev.id.text!=="FM-1_878" && dev.id.text!=="FM-1_877" && dev.id.text!=="FM-1_876" && dev.id.text!=="FM-1_875" && dev.id.text!=="FM-1_874" && dev.id.text!=="FM-1_873" && dev.id.text!=="FM-1_872" && dev.id.text!=="FM-1_871" && dev.id.text!=="FM-1_870" && dev.id.text!=="FM-1_869" && dev.id.text!=="FM-1_868" && dev.id.text!=="FM-1_857" && dev.id.text!=="FM-1_856" && dev.id.text!=="FM-1_855" && dev.id.text!=="FM-1_854"){dev.link.close();throw Error('USB preset transfer requires a running Mariotronics 1.4 through 1.7, 1.18, 1.19, 1.20 or 1.21.');}
+  if(dev.id.text!==targetIdentity && dev.id.text!=="FM-1_906" && dev.id.text!=="FM-1_905" && dev.id.text!=="FM-1_904" && dev.id.text!=="FM-1_903" && dev.id.text!=="FM-1_902" && dev.id.text!=="FM-1_901" && dev.id.text!=="FM-1_900" && dev.id.text!=="FM-1_899" && dev.id.text!=="FM-1_898" && dev.id.text!=="FM-1_897" && dev.id.text!=="FM-1_896" && dev.id.text!=="FM-1_895" && dev.id.text!=="FM-1_894" && dev.id.text!=="FM-1_893" && dev.id.text!=="FM-1_892" && dev.id.text!=="FM-1_891" && dev.id.text!=="FM-1_890" && dev.id.text!=="FM-1_889" && dev.id.text!=="FM-1_888" && dev.id.text!=="FM-1_887" && dev.id.text!=="FM-1_886" && dev.id.text!=="FM-1_885" && dev.id.text!=="FM-1_884" && dev.id.text!=="FM-1_883" && dev.id.text!=="FM-1_882" && dev.id.text!=="FM-1_881" && dev.id.text!=="FM-1_880" && dev.id.text!=="FM-1_879" && dev.id.text!=="FM-1_878" && dev.id.text!=="FM-1_877" && dev.id.text!=="FM-1_876" && dev.id.text!=="FM-1_875" && dev.id.text!=="FM-1_874" && dev.id.text!=="FM-1_873" && dev.id.text!=="FM-1_872" && dev.id.text!=="FM-1_871" && dev.id.text!=="FM-1_870" && dev.id.text!=="FM-1_869" && dev.id.text!=="FM-1_868" && dev.id.text!=="FM-1_857" && dev.id.text!=="FM-1_856" && dev.id.text!=="FM-1_855" && dev.id.text!=="FM-1_854"){dev.link.close();throw Error('USB preset transfer requires a running Mariotronics 1.4 through 1.7, 1.18, 1.19, 1.20 or 1.21.');}
   return {name:dev.id.text,close:()=>dev.link.close(),commit(){},async request(frame){
     dev.link.drain();
     if(!dev.link.send([0xf0,...frame,0xf7]))throw Error('FM-1 disconnected.');
@@ -96,7 +96,7 @@ $('bankRead').onclick=()=>service('bankStatus',async msg=>{
       for(let k=0;k<digits.length;k+=2)raw.push(digits[k]*16+digits[k+1]);
     }
     const data=Uint8Array.from(raw),file={format:'Mariotronics presets 1',sha256:await digest(data),data:btoa(String.fromCharCode(...data))};
-    download(btoa(JSON.stringify(file)),'Mariotronics-'+conn.name+'.mtbank');
+    download(btoa(JSON.stringify(file)),'Timelag-'+conn.name+'.mtbank');
     msg.textContent='Exported 64 preset slots from '+conn.name+'.';
   }finally{conn.close();}
 });
@@ -310,7 +310,7 @@ if($('pianoSave'))$('pianoSave').onclick=()=>{
   if(pianoSlots.some(s=>s.mode>=2&&!s.data)){msg.textContent='Read from FM-1 first: some recordings are only on the FM-1.';return;}
   const img=pianoImage(),names=new TextEncoder().encode('\nMTSAMPLES-NAMES'+JSON.stringify(pianoSlots.map(s=>s.name||''))),out=new Uint8Array(img.length+names.length);
   out.set(img);out.set(names,img.length);
-  const a=document.createElement('a'),u=URL.createObjectURL(new Blob([out]));a.href=u;a.download='Mariotronics-samples.mtsamples';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);
+  const a=document.createElement('a'),u=URL.createObjectURL(new Blob([out]));a.href=u;a.download='Timelag-samples.mtsamples';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);
   msg.textContent=`Bank saved (${Math.round(out.length/1024)} KB).`;
 };
 function loadSampleBank(buf){

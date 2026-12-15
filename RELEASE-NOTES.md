@@ -1,5 +1,10 @@
 # Timelag Accumulator (formerly Mariotronics) release notes
 
+## 1.27 beta 3 (FM-1_907), test build
+
+* **No more stuck notes** when the voice changes while keys are held: a key pressed on another voice and released on STRINGS (SOUNDMKR) stayed on as if in HOLD. Now a release reaches both the voices and the string machine.
+* **Editor:** Identify and install said "Mariotronics 1.25 beta 2" before the identity; it now names this build. Preset and sample backups are saved as Timelag-….mtbank / Timelag-samples.mtsamples (same format, older files still load).
+
 ## 1.27 beta 2 (FM-1_906), test build
 
 * **PIERRE & PIERRE has its own home screen**, no longer the A77s it shared with PAULINE & TERRY: the two disc lathes of the Club d'Essai (1948). On the left the disc being cut: the recorded loop runs round it as a ring of sound, with the red cutting head while you record (GRAVURE). On the right the disc that plays (LECTURE): the arm follows the voice, drifting inward on PHONO., jumping on PORTE, resting off the disc when nothing plays; on SILLON the closed groove is drawn in gold where Start puts it. The labels turn with the tape.

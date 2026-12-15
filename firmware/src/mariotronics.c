@@ -23,7 +23,7 @@
 #include "mt_art.h"
 #include "platform.c"
 #include "mt_ble.h"
-#define MT_BUILD "1.27 b2"   /* shown at start-up and on the MIDI page */
+#define MT_BUILD "1.27 b3"   /* shown at start-up and on the MIDI page */
 #include "mt_title.h"                      /* 1.26: Mario Texture's Time Lag Accumulator */
 #include "mt_piano.h"
 #include "mt_eno_bank.h"
@@ -332,7 +332,7 @@ static void note_on(int note, int vel) {
   strike(slot, note, vel, voice_kind());
 }
 static void note_off(int note) {
-  if(voice_kind()==SOUNDMAKER){sm_key(note,0);return;}
+  sm_key(note,0);                                   /* 1.27 b3: release both: a key pressed on one voice and let go on another */
   if (knob[ART][0]) {
     if (!held_counts[note] || --held_counts[note]) return;
     forget_note(note);
@@ -781,7 +781,7 @@ static const unsigned short sm_k[12]={17549,18600,19692,20867,22134,23432,24818,
 static const unsigned sm_inc[12]={1591781,1687076,1786083,1892715,2007576,2125339,2251099,2385177,2527812,2679125,2839073,3007397};
 static inline __attribute__((always_inline)) void sm_start(void){__builtin_memset(SM,0,sizeof(SoundMaker));for(int j=0;j<4;j++)if(strings[j].kind==PIANO || strings[j].kind==BRIGHT || strings[j].kind==SAMPLED)strings[j].active=0;SM->on=1;}
 static void sm_key(int note,int on){
-  SoundMaker *m=SM;if(!m->on)sm_start();
+  SoundMaker *m=SM;if(!m->on){if(!on)return;sm_start();}   /* 1.27 b3: a release never wakes it (its memory is the piano's) */
   for(int i=0;i<m->count;i++)if(m->c[i].note==note){m->c[i].gate=(uint8_t)on;return;}
   if(!on)return;
   if(m->count<SM_MAX){m->c[m->count].note=(uint8_t)note;m->c[m->count].gate=1;m->c[m->count].level=0;m->count++;return;}
