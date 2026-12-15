@@ -16,6 +16,10 @@ Connect one powered FM-1 with a USB data cable. Open the downloaded editor, sele
 
 [Download the firmware package](https://github.com/mongio/Time-Lag-Accumulator-FM1/raw/refs/heads/main/downloads/timelag-1.26.fwsc).
 
+## Rhodes for SAMPLED
+
+[Download the Rhodes sample bank](https://github.com/mongio/Time-Lag-Accumulator-FM1/raw/refs/heads/main/downloads/TimeLag_Rhodes_jRhodes3c.mtsamples): twelve notes from F1 to A5 of **jRhodes3c** by Jeff Learman (a 1977 Rhodes Mark I Stage 73), converted for the FM-1. In the editor, open the replaceable samples, load the bank, send it to the FM-1, then choose ENO's SAMPLED voice. The samples are licensed **CC BY-NC** (non-commercial, credit Jeff Learman), separately from the firmware: see [the bank's license](downloads/TimeLag_Rhodes_jRhodes3c-LICENSE.txt).
+
 ## SMK-25
 
 With an M-VAVE SMK-25 (the 8-pad one) on Bluetooth MIDI the profile starts by itself: knobs 1-4 move the page's four knobs, 5-8 the instrument level, plate mix, tape feedback and send; PLAY, STOP and REC drive the tape, << >> the presets. Pads, bottom row: SUSTAIN, EXT. SIGNAL mute, REVERSE, ERASE (hold 1 s); top row: HOLD, ARP, engine down, engine up; second bank: the pages TAPE, INSTRUMENT, PHRASING, PLATE, ENV, LFO, MATRIX, LEVELS. MIDI LEARN (GLO) links any other control.

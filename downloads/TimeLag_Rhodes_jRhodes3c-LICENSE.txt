@@ -1,0 +1,13 @@
+TimeLag_Rhodes_jRhodes3c.mtsamples - a Rhodes sample bank for SAMPLED (ENO)
+
+Samples: jRhodes3c by Jeff Learman, a sampling of his 1977 Rhodes Mark I Stage 73.
+Source: https://sfzinstruments.github.io/pianos/jrhodes3c
+License of the samples: Creative Commons Attribution-NonCommercial (CC BY-NC).
+https://creativecommons.org/licenses/by-nc/4.0/
+
+Changes: twelve notes (F1, B1, E2, A2, D3, G3, B3, D4, F4, B4, E5, A5), one velocity,
+shortened and converted to 16 kHz IMA ADPCM for the M-VAVE FM-1 by Mario Texture.
+
+This bank is distributed separately from the firmware. The firmware's own license
+(see LICENSE) does not apply to it, and the CC BY-NC license does not apply to the
+firmware. Not for commercial use.
