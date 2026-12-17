@@ -23,7 +23,7 @@
 #include "mt_art.h"
 #include "platform.c"
 #include "mt_ble.h"
-#define MT_BUILD "1.27 b3"   /* shown at start-up and on the MIDI page */
+#define MT_BUILD "1.27"   /* shown at start-up and on the MIDI page */
 #include "mt_title.h"                      /* 1.26: Mario Texture's Time Lag Accumulator */
 #include "mt_piano.h"
 #include "mt_eno_bank.h"

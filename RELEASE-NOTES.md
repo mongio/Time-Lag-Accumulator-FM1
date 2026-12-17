@@ -1,5 +1,9 @@
 # Timelag Accumulator (formerly Mariotronics) release notes
 
+## 1.27 (FM-1_908), official
+
+The 1.27 beta 3, tried on the FM-1, as the official version: the Timelag Accumulator name and start-up, the engines in pairs (PAULINE & TERRY, ELIANE & KARLHEINZ, PIERRE & PIERRE), the disc lathes of PIERRE & PIERRE, no stuck notes on a voice change. Nothing else changes; FRIPP and all 64 factory programs play as in 1.26.
+
 ## 1.27 beta 3 (FM-1_907), test build
 
 * **No more stuck notes** when the voice changes while keys are held: a key pressed on another voice and released on STRINGS (SOUNDMKR) stayed on as if in HOLD. Now a release reaches both the voices and the string machine.
